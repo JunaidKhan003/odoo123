@@ -120,7 +120,6 @@ class MailTemplatePreview(models.TransientModel):
                             ActiveModel._notify_get_classified_recipients_iterator(
                                 message,
                                 recipients_data,
-                                msg_vals=msg_vals,
                                 force_header=mail_template.email_layout_force_header,
                                 force_footer=mail_template.email_layout_force_footer,
                             )
@@ -129,7 +128,6 @@ class MailTemplatePreview(models.TransientModel):
                             ActiveModel._notify_by_email_render_layout(
                                 message,
                                 recipients_group,
-                                msg_vals=msg_vals,
                                 render_values=render_values,
                             )
                         )
