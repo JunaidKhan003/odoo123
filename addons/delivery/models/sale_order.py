@@ -2,6 +2,7 @@
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Command
 
 
 class SaleOrder(models.Model):
@@ -111,6 +112,31 @@ class SaleOrder(models.Model):
                 "default_carrier_id": carrier.id,
                 "default_total_weight": self._get_estimated_weight(),
             },
+        }
+
+    def action_open_delivery_note_wizard(self):
+        self.ensure_one()
+        if not self.show_deliver_button:
+            return None
+        context = {
+            "default_carrier_id": self.carrier_id.id,
+            "default_sale_order_id": self.id,
+            "default_note_line_ids": [
+                Command.create({
+                    "sale_order_line_id": line.id,
+                })
+                for line in self.order_line.filtered(
+                    lambda line: line.product_id.type == "consu"
+                )
+            ],
+        }
+        return {
+            "name": _("Ship Order %s", self.name),
+            "type": "ir.actions.act_window",
+            "res_model": "delivery.note.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": context,
         }
 
     def _prepare_delivery_line_vals(self, carrier, price_unit):
