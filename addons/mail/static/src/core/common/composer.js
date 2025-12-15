@@ -310,7 +310,7 @@ export class Composer extends Component {
             }
             setElementContent(this.editor.editable, composerHtml);
             this.setEditorCursorEnd();
-            this.editor.shared.history.addStep();
+            this.editor.shared.history.commit();
         });
         void composerProxy.composerHtml; // start observing
     }
@@ -399,7 +399,7 @@ export class Composer extends Component {
             onChange: () => this.onChangeWysiwygContent(),
             onEditorReady: () => {
                 this.setEditorCursorEnd();
-                this.editor.shared.history.addStep();
+                this.editor.shared.history.commit();
             },
         };
     }
@@ -971,7 +971,7 @@ export class Composer extends Component {
                 this.editor.shared.dom.insert(" ");
             }
             this.editor.shared.dom.insert("::");
-            this.editor.shared.history.addStep();
+            this.editor.shared.history.commit();
         } else {
             const composerText = composer.composerText;
             const firstPart = composerText.slice(0, composer.selection.start);
@@ -1003,7 +1003,7 @@ export class Composer extends Component {
         const composer = toRaw(this.props.composer);
         if (this.editor) {
             this.editor.shared.dom.insert(str);
-            this.editor.shared.history.addStep();
+            this.editor.shared.history.commit();
         } else {
             const composerText = composer.composerText;
             const firstPart = composerText.slice(0, composer.selection.start);
