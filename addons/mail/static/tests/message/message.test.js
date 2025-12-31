@@ -283,7 +283,58 @@ test("Editing message keeps the mentioned roles", async () => {
     await contains(".o-discuss-mention", { text: "@admin" });
 });
 
+<<<<<<< 9f84cf6adb5138fc49f62ce933cfcbb158f046bf
 async function canEditMessageCommentInChatter({ isMacOS = false } = {}) {
+||||||| c7f05ae216de64d1f8e76e332bc6dd9cf11ce657
+test("Can edit message comment in chatter", async () => {
+=======
+test("Reply to inbox message with full composer shows a notification", async () => {
+    const pyEnv = await startServer();
+    const messageId = pyEnv["mail.message"].create({
+        body: "Hello World!",
+        message_type: "comment",
+        model: "res.partner",
+        res_id: serverState.partnerId,
+    });
+    pyEnv["mail.notification"].create({
+        mail_message_id: messageId,
+        notification_type: "inbox",
+        is_read: true,
+        res_partner_id: serverState.partnerId,
+    });
+    mockService("action", {
+        doAction(action) {
+            if (action.res_model === "mail.compose.message") {
+                action.context.default_res_ids = JSON.stringify(action.context.default_res_ids);
+            }
+            return super.doAction(...arguments);
+        },
+    });
+    mockService("notification", {
+        add() {
+            expect.step("notification");
+            return super.add(...arguments);
+        },
+    });
+    await start();
+    await openDiscuss("mail.box_history");
+    await click(".o-mail-Message [title='Expand']");
+    await click(".o-dropdown-item:contains('Reply')");
+    await click(".o-mail-Composer button[title='More Actions']");
+    await click(".dropdown-item:contains('Open Full Composer')");
+    await click(".modal button:contains('Discard')"); // test no notification from discard (see waitForSteps)
+    await click(".o-mail-Message [title='Expand']");
+    await click(".o-dropdown-item:contains('Reply')");
+    await click(".o-mail-Composer button[title='More Actions']");
+    await click(".dropdown-item:contains('Open Full Composer')");
+    await contains(".o_notification", { count: 0 }); // none from 'Discard'
+    await click(".modal button:contains('Send')");
+    await contains(`.o_notification:has(:text('Message posted on "Mitchell Admin"'))`); // one from 'Send'
+    await expect.waitForSteps(["notification"]); // only notif from 'Send', not 'Discard'
+});
+
+test("Can edit message comment in chatter", async () => {
+>>>>>>> c5b72705958dde14d058ba814f9f9065446bcbf5
     const pyEnv = await startServer();
     const partnerId = pyEnv["res.partner"].create({ name: "TestPartner" });
     pyEnv["mail.message"].create({
