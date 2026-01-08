@@ -61,11 +61,13 @@ test("AceEditorField mark as dirty as soon at onchange", async () => {
     // edit the foo field
     ace.edit(aceEditor).setValue("blip");
     await animationFrame();
+    await animationFrame();
     expect(`.o_form_status_indicator_buttons`).toHaveCount(1);
     expect(`.o_form_status_indicator_buttons`).not.toHaveClass("invisible");
 
     // revert edition
     ace.edit(aceEditor).setValue("yop");
+    await animationFrame();
     await animationFrame();
     expect(`.o_form_status_indicator_buttons`).toHaveCount(1);
     expect(`.o_form_status_indicator_buttons`).toHaveClass("invisible");
@@ -182,9 +184,11 @@ test("Save and Discard buttons are displayed when necessary", async () => {
     });
 
     await editAce("a");
+    await animationFrame();
     expect(`.o_form_status_indicator_buttons`).toHaveCount(1);
     expect(`.o_form_status_indicator_buttons`).not.toHaveClass("invisible");
     await clickSave();
+    await animationFrame();
     expect(`.o_form_status_indicator_buttons`).toHaveCount(1);
     expect(`.o_form_status_indicator_buttons`).toHaveClass("invisible");
 });

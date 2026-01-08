@@ -1,6 +1,58 @@
 import { useLayoutEffect, useRef, useState } from "@web/owl2/utils";
-import { Component, onMounted, onWillStart, status } from "@odoo/owl";
+import { Component, onWillStart, markRaw, status } from "@odoo/owl";
 import { loadBundle } from "@web/core/assets";
+import { Reactive } from "../utils/reactive";
+import { useDebounced } from "../utils/timing";
+
+class CodeEditorState extends Reactive {
+    /**@protected*/
+    _session = null;
+    /**@protected*/
+    _canUndo = false;
+    /**@protected*/
+    _canRedo = false;
+
+    get canUndo() {
+        return this._session && this._canUndo;
+    }
+
+    get canRedo() {
+        return this._session && this._canRedo;
+    }
+
+    undo() {
+        this._session?.getUndoManager().undo();
+        this._update();
+    }
+
+    redo() {
+        this._session?.getUndoManager().redo();
+        this._update();
+    }
+
+    /** @protected */
+    _setSession(session) {
+        this._session = session ? markRaw(session) : null;
+        this._update();
+    }
+
+    /**@protected */
+    _update() {
+        if (this._session) {
+            const undoManager = this._session.getUndoManager();
+            this._canUndo = undoManager.canUndo();
+            this._canRedo = undoManager.canRedo();
+        }
+    }
+}
+
+/**
+ * Hook used to interact with the CodeEditor undo state and to subscribe to changes.
+ * @returns {CodeEditorState}
+ */
+export function useCodeEditorState() {
+    return useState(new CodeEditorState());
+}
 
 export class CodeEditor extends Component {
     static template = "web.CodeEditor";
@@ -24,9 +76,10 @@ export class CodeEditor extends Component {
         },
         maxLines: { type: Number, optional: true },
         sessionId: { type: [Number, String], optional: true },
-        initialCursorPosition: { type: Object, optional: true },
+        cursorPosition: { type: Object, optional: true },
         showLineNumbers: { type: Boolean, optional: true },
         lineWrapping: { type: Boolean, optional: true },
+        editorState: { type: CodeEditorState, optional: true },
     };
     static defaultProps = {
         readonly: false,
@@ -56,6 +109,24 @@ export class CodeEditor extends Component {
         // to notify the parent of changes done by the user, in the UI, so we
         // use this flag to filter out noisy "change" events.
         let ignoredAceChange = false;
+
+        // We must debounce the onChange as ace has logic which also listens
+        // to this event (such as the cursor position), this ensures everything
+        // is done before calling the callback.
+        this.onChange = useDebounced(() => {
+            if (this.props.editorState) {
+                const session = this.aceEditor.getSession();
+                this.props.editorState._canUndo = session.getUndoManager().canUndo();
+                this.props.editorState._canRedo = session.getUndoManager().canRedo();
+            }
+
+            if (ignoredAceChange) {
+                ignoredAceChange = false;
+            } else if (this.props.onChange) {
+                this.props.onChange(this.aceEditor.getValue(), this.aceEditor.getCursorPosition());
+            }
+        }, "animationFrame");
+
         useLayoutEffect(
             (el) => {
                 if (!el) {
@@ -82,15 +153,21 @@ export class CodeEditor extends Component {
                 if (!sessions[this.props.sessionId]) {
                     sessions[this.props.sessionId] = session;
                 }
-                session.setValue(this.props.value);
-                session.on("change", () => {
-                    if (this.props.onChange && !ignoredAceChange) {
-                        this.props.onChange(
-                            this.aceEditor.getValue(),
-                            this.aceEditor.getCursorPosition()
-                        );
+
+                if (this.props.editorState) {
+                    this.props.editorState._setSession(session);
+                }
+
+                // Wait for ace to be fully operational
+                window.requestAnimationFrame(() => {
+                    if (status(this) != "destroyed") {
+                        this.setCursorPosition(this.props.cursorPosition);
                     }
                 });
+
+                session.setValue(this.props.value);
+                session.on("change", () => this.onChange());
+
                 this.aceEditor.on("blur", () => {
                     if (this.props.onBlur) {
                         this.props.onBlur();
@@ -98,6 +175,11 @@ export class CodeEditor extends Component {
                 });
 
                 return () => {
+                    if (this.props.editorState) {
+                        this.props.editorState._setSession(null);
+                        this.props.editorState._canUndo = false;
+                        this.props.editorState._canRedo = false;
+                    }
                     aceEditor.destroy();
                 };
             },
@@ -136,7 +218,6 @@ export class CodeEditor extends Component {
                     if (session.getValue() !== value) {
                         ignoredAceChange = true;
                         session.setValue(value);
-                        ignoredAceChange = false;
                     }
                 } else {
                     session = new window.ace.EditSession(value);
@@ -146,40 +227,26 @@ export class CodeEditor extends Component {
                         tabSize: 2,
                         useSoftTabs: true,
                     });
-                    session.on("change", () => {
-                        if (this.props.onChange && !ignoredAceChange) {
-                            this.props.onChange(
-                                this.aceEditor.getValue(),
-                                this.aceEditor.getCursorPosition()
-                            );
-                        }
-                    });
+                    session.on("change", () => this.onChange());
                     sessions[sessionId] = session;
                 }
+
+                if (this.props.editorState) {
+                    this.props.editorState._setSession(session);
+                }
+
                 session.setMode(this.aceMode);
                 this.aceEditor.setSession(session);
             },
             () => [this.props.sessionId, this.props.mode, this.props.value]
         );
 
-        const initialCursorPosition = this.props.initialCursorPosition;
-        if (initialCursorPosition) {
-            onMounted(() => {
-                // Wait for ace to be fully operational
-                window.requestAnimationFrame(() => {
-                    if (status(this) != "destroyed" && this.aceEditor) {
-                        this.aceEditor.focus();
-                        const { row, column } = initialCursorPosition;
-                        const pos = {
-                            row: row || 0,
-                            column: column || 0,
-                        };
-                        this.aceEditor.selection.moveToPosition(pos);
-                        this.aceEditor.renderer.scrollCursorIntoView(pos, 0.5);
-                    }
-                });
-            });
-        }
+        useLayoutEffect(
+            (cursorPosition) => {
+                this.setCursorPosition(cursorPosition);
+            },
+            () => [this.props.cursorPosition]
+        );
     }
 
     get aceMode() {
@@ -191,5 +258,18 @@ export class CodeEditor extends Component {
             };
         }
         return "";
+    }
+
+    setCursorPosition(cursorPosition) {
+        if (cursorPosition && this.aceEditor) {
+            const pos = {
+                row: cursorPosition.row || 0,
+                column: cursorPosition.column || 0,
+            };
+
+            this.aceEditor.focus();
+            this.aceEditor.selection.moveToPosition(pos);
+            this.aceEditor.renderer.scrollCursorIntoView(pos, 0.5);
+        }
     }
 }
