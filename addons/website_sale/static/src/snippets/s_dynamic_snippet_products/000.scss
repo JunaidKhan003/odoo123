@@ -1,4 +1,4 @@
-.s_dynamic_snippet_products {
+.s_dynamic_snippet_products:not([data-vcss]) {
     .s_dynamic_snippet_row.row {
         --gutter-x: var(--o-wsale-products-grid-gap, 16px);
     }
@@ -48,7 +48,7 @@
         content-visibility: visible;
     }
 }
-.s_dynamic_snippet_products:not(.o_arrows_bottom) .container-fluid .s_dynamic_snippet_content {
+.s_dynamic_snippet_products:not([data-vcss]):not(.o_arrows_bottom) .container-fluid .s_dynamic_snippet_content {
     @include media-breakpoint-up(md) {
         // Prevented horizontal overflow of control buttons.
         .carousel-control-prev {
