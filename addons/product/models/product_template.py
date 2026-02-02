@@ -90,6 +90,7 @@ class ProductTemplate(models.Model):
         comodel_name='product.category',
         group_expand='_read_group_categ_id',
         tracking=True,
+        check_company=True,
     )
 
     currency_id = fields.Many2one(
