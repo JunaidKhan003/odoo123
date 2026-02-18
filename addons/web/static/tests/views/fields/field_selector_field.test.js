@@ -136,3 +136,28 @@ test("follow_relations option", async () => {
         message: "should not allow to follow relations",
     });
 });
+
+test("model name option", async () => {
+    await mountView({
+        type: "form",
+        resModel: "update.record.action",
+        arch: /* xml */ `
+            <form>
+                <field name="update_path" widget="field_selector" options="{'model_name': 'lead'}"/>
+            </form>
+        `,
+    });
+    await contains(".o_field_widget[name='update_path'] .o_input").click();
+    expect(queryAllTexts(".o_model_field_selector_popover_item")).toEqual(
+        [
+            "Contact",
+            "Created on",
+            "Display name",
+            "Id",
+            "Last Modified on",
+            "Note",
+            "Salesperson",
+        ],
+        { message: "should display fields from lead model" }
+    );
+});
