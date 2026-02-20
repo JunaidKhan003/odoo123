@@ -1,4 +1,5 @@
 from markupsafe import Markup
+from functools import wraps
 
 from odoo import _, api, models
 from odoo.addons.base.models.res_bank import sanitize_account_number
@@ -148,6 +149,63 @@ SUPPORTED_FILE_TYPES = {
     'image/png': '.png',
     'text/csv': '.csv',
 }
+
+
+# -------------------------------------------------------------------------
+# UBL/PINT LAYER SYSTEM DECORATORS
+# -------------------------------------------------------------------------
+
+
+def dispatch_by_document(func):
+    @wraps(func)
+    def wrapper(self, *args, **kwargs):
+        pint_vals = None
+        for arg in args:
+            if isinstance(arg, dict) and '_pint_values' in arg:
+                pint_vals = arg['_pint_values']
+                break
+
+        if pint_vals and pint_vals.get('current_method') != func.__name__:
+            doc_type = pint_vals['pint_doc_type']
+            layer_model = pint_vals['model']
+            current_class = layer_model.__class__
+
+            while current_class.__name__ != 'account.edi.common':
+                parent_class = current_class._BaseModel__base_classes[1]
+                current_dir = set(dir(current_class))
+                parent_dir = set(dir(parent_class))
+                current_methods = current_dir - parent_dir
+
+                for method_name in current_methods:
+                    method = getattr(current_class, method_name)
+                    if (
+                            callable(method) and
+                            doc_type in getattr(method, '_pint_doc_types', []) and
+                            getattr(method, '_pint_method', None) == func.__name__
+                    ):
+                        pint_vals['current_method'] = func.__name__
+                        return method(layer_model, *args, **kwargs)
+
+                current_class = parent_class
+
+        return func(self, *args, **kwargs)
+    return wrapper
+
+
+def documents(doc_types: list[str]):
+    """
+    Method name should have the following format: `{base_method}__{document_type}`.
+    e.g. `_ubl_add_notes_nodes__base` overrides the `_ubl_add_notes_nodes` when the vals['document_type']
+    """
+    def decorator(func):
+        func._pint_doc_types = doc_types
+        func._pint_method = func.__name__.split('__')[0]
+
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            return func(*args, **kwargs)
+        return wrapper
+    return decorator
 
 
 class FloatFmt(float):
