@@ -1,9 +1,11 @@
 import { Message } from "@mail/core/common/message";
 import { convertBrToLineBreak } from "@mail/utils/common/format";
 
+import { useEffect } from "@odoo/owl";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { rpc } from "@web/core/network/rpc";
 import { patch } from "@web/core/utils/patch";
+import { useRef } from "@web/owl2/utils";
 
 Message.components = { ...Message.components, DropdownItem };
 
@@ -11,6 +13,19 @@ patch(Message.prototype, {
     setup() {
         super.setup(...arguments);
         this.state.editRating = false;
+        this.state.showFullBody = false;
+        this.state.isBodyClamped = false;
+        this.richBodyRef = useRef("reviewRichBody");
+        useEffect(() => {
+            const el = this.richBodyRef.el;
+            if (el) {
+                this.state.isBodyClamped = el.scrollHeight > el.clientHeight;
+            }
+        }, () => [this.message]);
+    },
+
+    toggleBodyExpand() {
+        this.state.showFullBody = !this.state.showFullBody;
     },
 
     get isEditing() {

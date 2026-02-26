@@ -147,7 +147,7 @@ class MailMessage(models.Model):
                     "reactions": reaction_groups,
                     "author_id": {
                         "id": message.author_id.id,
-                        "name": message.author_id.name,
+                        "name": self._pseudonymize_name(message.author_id.name),
                         "avatar_128_access_token": message.author_id._get_avatar_128_access_token(),
                     } if message.author_id else False,
                     "thread": {
@@ -158,6 +158,16 @@ class MailMessage(models.Model):
                 },
             )
         return vals_list
+
+    @staticmethod
+    def _pseudonymize_name(name):
+        """Convert a full name to pseudonymized format."""
+        if not name:
+            return name
+        parts = name.split()
+        if len(parts) == 1:
+            return name
+        return f"{' '.join(parts[:-1])} {parts[-1][0]}."
 
     def _portal_message_format_attachments(self, attachment_values):
         """ From 'attachment_values' get an updated version formatted for
