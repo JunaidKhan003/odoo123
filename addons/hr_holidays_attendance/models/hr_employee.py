@@ -11,13 +11,13 @@ class HrEmployee(models.Model):
         diff_by_employee = defaultdict(lambda: 0)
         for _, lines in self.env['hr.attendance.overtime.line'].sudo()._read_group(
             domain=[('compensable_as_leave', '=', True),
-                ('employee_id', 'in', self.ids),
+                ('attendance_id.employee_id', 'in', self.ids),
                 ('status', '=', 'approved')],
-            groupby=['employee_id'],
+            groupby=['attendance_id.employee_id'],
             aggregates=['id:recordset']
         ):
             for line in lines:
-                diff_by_employee[line.employee_id] += line.manual_duration * line.leave_compensation_rate
+                diff_by_employee[line.attendance_id.employee_id] += line.manual_duration * line.leave_compensation_rate
         for employee, hours in self.env['hr.leave']._read_group(
             domain=[
                 ('work_entry_type_id.overtime_deductible', '=', True),

@@ -49,8 +49,6 @@ class HrEmployee(models.Model):
         groups="hr_attendance.group_hr_attendance_own,hr_attendance.group_hr_attendance_officer,hr.group_hr_user")
     hours_last_month_display = fields.Char(
         compute='_compute_hours_last_month', groups="hr.group_hr_user")
-    overtime_ids = fields.One2many(
-        'hr.attendance.overtime.line', 'employee_id', groups="hr_attendance.group_hr_attendance_own,hr_attendance.group_hr_attendance_officer,hr.group_hr_user")
     total_overtime = fields.Float(compute='_compute_total_overtime')
     display_extra_hours = fields.Boolean(related='company_id.hr_attendance_display_overtime')
 
@@ -105,15 +103,15 @@ class HrEmployee(models.Model):
             })
         return res
 
-    @api.depends('overtime_ids.manual_duration', 'overtime_ids', 'overtime_ids.status')
+    @api.depends('attendance_ids.linked_overtime_ids.manual_duration', 'attendance_ids.linked_overtime_ids.status')
     def _compute_total_overtime(self):
         mapped_validated_overtimes = dict(
             self.env['hr.attendance.overtime.line']._read_group(
             domain=[
                 ('status', '=', 'approved'),
-                ('employee_id', 'in', self.ids),
+                ('attendance_id.employee_id', 'in', self.ids),
             ],
-            groupby=['employee_id'],
+            groupby=['attendance_id.employee_id'],
             aggregates=['manual_duration:sum']
         ))
 

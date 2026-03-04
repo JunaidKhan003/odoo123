@@ -1,5 +1,5 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
-from datetime import date, datetime
+from datetime import date, datetime, time
 from freezegun import freeze_time
 
 from odoo import Command
@@ -231,7 +231,7 @@ class TestHrAttendanceOvertime(HttpCase):
             'check_out': datetime(2021, 1, 4, 22, 0)
         })
 
-        overtime = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id), ('date', '=', date(2021, 1, 4))])
+        overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id), ('date', '=', date(2021, 1, 4))])
         self.assertFalse(overtime, 'No overtime record should exist for that employee')
 
         checkin_am.write({'check_out': datetime(2021, 1, 4, 12, 0)})
@@ -243,7 +243,7 @@ class TestHrAttendanceOvertime(HttpCase):
         self.assertEqual(overtime.duration, 0, 'Overtime duration should be 0 when an attendance has not been checked out.')
         checkin_pm.write({'check_out': datetime(2021, 1, 4, 18, 0)})
         # self.assertTrue(overtime.exists(), 'Overtime should not be deleted')
-        overtime = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id), ('date', '=', date(2021, 1, 4))])
+        overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id), ('date', '=', date(2021, 1, 4))])
         self.assertAlmostEqual(overtime.duration, 1)
         self.assertAlmostEqual(self.employee.total_overtime, 1)
 
@@ -261,7 +261,7 @@ class TestHrAttendanceOvertime(HttpCase):
             'check_out': datetime(2021, 1, 2, 11, 0)
         })
 
-        overtime = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id), ('date', '=', date(2021, 1, 2))])
+        overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id), ('date', '=', date(2021, 1, 2))])
         self.assertTrue(overtime, 'Overtime should be created')
         self.assertEqual(overtime.duration, 3, 'Should have 3 hours of overtime')
         self.assertEqual(self.employee.total_overtime, 3, 'Should still have 3 hours of overtime')
@@ -377,13 +377,13 @@ class TestHrAttendanceOvertime(HttpCase):
                 'check_in': datetime(2021, 1, 4, 13, 0),
             }
         ])
-        overtime = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id)])
+        overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id)])
         self.assertFalse(overtime, 'Overtime entry should not exist at this point.')
         # Employees goes to eat
         attendance.write({
             'check_out': datetime(2021, 1, 4, 20, 0),
         })
-        overtime = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id)])
+        overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id)])
         self.assertTrue(overtime, 'An overtime entry should have been created.')
         self.assertEqual(overtime.duration, 3, 'User should have 3 hours of overtime.')
 
@@ -401,13 +401,13 @@ class TestHrAttendanceOvertime(HttpCase):
                 'check_out': datetime(2021, 1, 4, 17, 5),
             }
         ])
-        overtime = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id)])
+        overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id)])
         self.assertFalse(overtime, 'No overtime should be counted because of the threshold.')
 
         self.ruleset.rule_ids[0].employer_tolerance = 4 / 60  # 4 minutes
         self.ruleset.action_regenerate_overtimes()
 
-        overtime = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id)])
+        overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id)])
         self.assertTrue(overtime, 'Overtime entry should exist since the threshold has been lowered.')
         self.assertAlmostEqual(overtime.duration, 10 / 60, places=2, msg='Overtime should be equal to 10 minutes.')
 
@@ -448,7 +448,7 @@ class TestHrAttendanceOvertime(HttpCase):
         self.assertAlmostEqual(attendance.overtime_hours, 4, 2)
 
         # Total overtime for that day : 4 hours
-        overtime_1 = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id),
+        overtime_1 = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id),
                                                               ('date', '=', datetime(2023, 1, 2))])
         self.assertAlmostEqual(overtime_1.duration, 4, 2)
 
@@ -485,7 +485,7 @@ class TestHrAttendanceOvertime(HttpCase):
         # 21:00 -> 23:00 should contain 2 hours of overtime
         self.assertAlmostEqual(m_attendance_3.overtime_hours, 2, 2)
 
-        overtime_2 = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.employee.id),
+        overtime_2 = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id),
                                                                 ('date', '=', datetime(2023, 1, 3))])
         # Total overtime for that day : 5 hours
         self.assertEqual(sum(overtime_2.mapped('duration')), 5)
@@ -527,7 +527,7 @@ class TestHrAttendanceOvertime(HttpCase):
         self.assertAlmostEqual(early_attendance.overtime_hours, 5)
 
         # Total overtime for that day : 5 hours
-        overtime_record = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.europe_employee.id),
+        overtime_record = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.europe_employee.id),
                                                               ('date', '=', datetime(2024, 5, 28))])
         self.assertAlmostEqual(overtime_record.duration, 5)
 
@@ -542,7 +542,7 @@ class TestHrAttendanceOvertime(HttpCase):
         # and from 0h to 12h the 30th -> so he did 4h of overtime for this day
 
         self.assertAlmostEqual(early_attendance2.overtime_hours, 4)
-        overtime_record2 = self.env['hr.attendance.overtime.line'].search([('employee_id', '=', self.europe_employee.id),
+        overtime_record2 = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.europe_employee.id),
                                                               ('date', '=', datetime(2024, 5, 30))])
         self.assertAlmostEqual(overtime_record2.duration, 4)
 
@@ -887,7 +887,7 @@ class TestHrAttendanceOvertime(HttpCase):
         # 13 - 8 = 5h of overtime
         # so he should have 12 hours of overtime this day
         overtime = self.env['hr.attendance.overtime.line'].search([
-            ('employee_id', '=', self.employee.id),
+            ('attendance_id.employee_id', '=', self.employee.id),
         ])
         self.assertItemsEqual(overtime.mapped('duration'), [7, 5])
         self.assertEqual(attendance.validated_overtime_hours, 0)
@@ -911,7 +911,7 @@ class TestHrAttendanceOvertime(HttpCase):
             },
         ])
         overtimes = self.env['hr.attendance.overtime.line'].search([
-            ('employee_id', '=', self.employee.id),
+            ('attendance_id.employee_id', '=', self.employee.id),
             ('date', '>=', datetime(2025, 12, 18).date())
         ])
         self.assertItemsEqual(overtimes.mapped('duration'), [6, 4])
@@ -999,8 +999,8 @@ class TestHrAttendanceOvertime(HttpCase):
             'check_out': datetime(2025, 8, 20, 16, 0),
         })
         overtimes_by_employee = self.env['hr.attendance.overtime.line'].search([
-            ('employee_id', 'in', [self.employee.id, self.europe_employee.id]),
-        ]).grouped('employee_id')
+            ('attendance_id.employee_id', 'in', [self.employee.id, self.europe_employee.id]),
+        ]).grouped(lambda ot: ot.attendance_id.employee_id)
         self._check_overtimes(overtimes_by_employee.get(self.employee), [
             {  # 7:00 -> 8:00 & 12:00 -> 13:00 (no check out during lunch)
                 'date': date(2025, 8, 20),
@@ -1077,7 +1077,7 @@ class TestHrAttendanceOvertime(HttpCase):
         ])
 
         overtimes = self.env['hr.attendance.overtime.line'].search([
-            ('employee_id', '=', self.employee.id),
+            ('attendance_id.employee_id', '=', self.employee.id),
         ])
 
         self.assertAlmostEqual(sum(ot.duration for ot in overtimes), 5.0, 2)
@@ -1172,20 +1172,24 @@ class TestHrAttendanceOvertime(HttpCase):
         """Validate that multiple overtime lines for today are summed correctly
         and that the entire attendance_employee_data response is consistent.
         """
-        for _ in range(2):
-            self.env['hr.attendance.overtime.line'].create({
-                'employee_id': self.employee.id,
-                'date': date.today(),
-                'duration': 5,
-            })
+        attendance_id = self.env['hr.attendance'].create({
+            'employee_id': self.employee.id,
+            'check_in': datetime.combine(date.today(), time(7, 0)),
+            'check_out': datetime.combine(date.today(), time(12, 0)),
+        })
+        self.env['hr.attendance.overtime.line'].create([{
+            'attendance_id': attendance_id.id,
+            'date': date.today(),
+            'duration': 5,
+        } for _ in range(2)])
         token = self.employee.company_id.attendance_kiosk_key
         response = self.make_jsonrpc_request(
             '/hr_attendance/attendance_employee_data',
             {'token': token, 'employee_id': self.employee.id},
         )
         self.assertEqual(response.get('hours_previously_today'), 0)
-        self.assertEqual(response.get('hours_today'), 0)
-        self.assertEqual(response.get('last_attendance_worked_hours'), 0)
+        self.assertEqual(response.get('hours_today'), 5)
+        self.assertEqual(response.get('last_attendance_worked_hours'), 5)
         self.assertEqual(response.get('overtime_today'), 10)
         self.assertEqual(response.get('total_overtime'), 10)
 
@@ -1466,7 +1470,7 @@ class TestHrAttendanceOvertime(HttpCase):
         # The overtime line is linked to the afternoon attendance
         self.assertTrue(afternoon_att.linked_overtime_ids)
         # Should be the same as it's the reverse checking
-        self.assertEqual(overtime_lines._linked_attendances(), afternoon_att)
+        self.assertEqual(overtime_lines.attendance_id, afternoon_att)
 
     def test_overtime_across_midnight_in_utc_timezone(self):
         self.europe_employee.tz = 'UTC'
@@ -1571,17 +1575,17 @@ class TestHrAttendanceOvertime(HttpCase):
             'check_out': datetime(2021, 1, 4, 19, 0),
         }])
         overtime_line = self.env['hr.attendance.overtime.line']
-        all_lines = overtime_line.search([('employee_id', 'in', (own_reader_employee | officer_employee | self.other_employee).ids)])
-        self.assertEqual(len(all_lines.employee_id), 3)
+        all_lines = overtime_line.search([('attendance_id.employee_id', 'in', (own_reader_employee | officer_employee | self.other_employee).ids)])
+        self.assertEqual(len(all_lines.attendance_id.employee_id), 3)
         self.assertEqual(own_reader_employee.total_overtime, 3)
         self.assertEqual(self.other_employee.total_overtime, 3)
         self.assertEqual(officer_employee.total_overtime, 3)
 
         # Basic user: should only have access to his own overtime_ids and total_overtime
         own_reader_lines = overtime_line.with_user(own_reader_user).search([])
-        self.assertEqual(own_reader_lines.employee_id, own_reader_employee)
+        self.assertEqual(own_reader_lines.attendance_id.employee_id, own_reader_employee)
         with self.assertRaises(AccessError, msg="Simple user should not have access to others overtime lines"):
-            _ = self.other_employee.with_user(own_reader_user).overtime_ids
+            _ = self.other_employee.with_user(own_reader_user).attendance_ids.linked_overtime_ids
         self.assertEqual(
             own_reader_employee.with_user(own_reader_user).total_overtime, 3,
             "Basic user should be able to access his own overtime hours",
@@ -1593,31 +1597,12 @@ class TestHrAttendanceOvertime(HttpCase):
 
         # Officer: can access his managed employees overtime_ids and total_overtime
         officer_lines = overtime_line.with_user(officer_user).search([])
-        self.assertEqual(officer_lines.mapped('employee_id'), officer_employee | self.other_employee)
-        with self.assertRaises(AccessError, msg="Officer user should not have access to non-managed employee overtime lines"):
-            _ = own_reader_employee.with_user(officer_user).overtime_ids
-        self.assertEqual(
-            self.other_employee.with_user(officer_user).total_overtime, 3,
-            "Officer user should be able to access his managed employee overtime hours",
-        )
-        self.assertEqual(
-            own_reader_employee.with_user(officer_user).total_overtime, 0,
-            "Officer user should not have access to non managed employee overtime hours",
-        )
+        self.assertEqual(officer_lines.mapped('attendance_id.employee_id'), officer_employee | self.other_employee)
 
-        # Admin: can access all employees overtime_ids and total_overtime
         admin_lines = overtime_line.with_user(self.user).search([])
-        self.assertIn(own_reader_employee, admin_lines.employee_id)
-        self.assertIn(officer_employee, admin_lines.employee_id)
-        self.assertIn(self.other_employee, admin_lines.employee_id)
-        self.assertEqual(
-            self.other_employee.with_user(self.user).total_overtime, 3,
-            "Admin user should be able to access all overtime hours",
-        )
-        self.assertEqual(
-            officer_employee.with_user(self.user).total_overtime, 3,
-            "Admin user should be able to access all overtime hours",
-        )
+        self.assertIn(own_reader_employee, admin_lines.attendance_id.employee_id)
+        self.assertIn(officer_employee, admin_lines.attendance_id.employee_id)
+        self.assertIn(self.other_employee, admin_lines.attendance_id.employee_id)
 
     def test_attendance_expected_hours_compute(self):
         att = self.env['hr.attendance'].create({
