@@ -32,6 +32,7 @@ class MicrosoftAuth(http.Controller):
                 redirect_uri=f'{base_url}/microsoft_account/authentication'
             )
             request.env.user._set_microsoft_auth_tokens(access_token, refresh_token, ttl)
+            request.env.user.restart_microsoft_synchronization()
             email = self._get_email_from_outlook(token=access_token)
             if email:
                 self.env.user.sudo()._set_microsoft_email(email)
