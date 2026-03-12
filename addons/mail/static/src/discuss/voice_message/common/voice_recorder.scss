@@ -1,19 +1,128 @@
-.o-mail-VoiceRecorder.o-recording {
-    background-color: $gray-200;
+.o-mail-VoiceRecorder {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    user-select: none;
+    overflow: visible;
+    flex-shrink: 0;
+    height: 28px; // Match standard action button height to prevent UI jumping
+
+    .o-mail-VoiceRecorder-elapsed {
+        width: max-content;
+        font-variant-numeric: tabular-nums;
+        color: $text-muted;
+        margin-right: map-get($spacers, 2);
+    }
+
+    .o-mail-VoiceRecorder-cancel, .o-mail-VoiceRecorder-confirm {
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        .fa {
+            font-size: 1rem;
+        }
+    }
+
+    .o-mail-VoiceRecorder-cancel {
+        color: $danger;
+        margin-right: map-get($spacers, 1);
+    }
+
+    .o-mail-VoiceRecorder-confirm {
+        color: $primary;
+
+        .o-mail-VoiceRecorder-aura {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: visible; // Let the waves flow out freely!
+        }
+
+        .o-mail-VoiceRecorder-auraLayer {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: -8px;
+            left: -8px;
+            z-index: 0;
+            transform-origin: center;
+
+            // Draw the shapes using pseudo-elements so we can phase-shift them
+            &::before, &::after {
+                content: '';
+                position: absolute;
+                top: 0; left: 0; width: 100%; height: 100%;
+                background-color: rgba($primary, 0.93);
+                border: 0.5px solid rgba($primary, 0.2); // Crisp, fine ring
+                border-radius: inherit; 
+            }
+
+            // Phase-shift
+            &::after {
+                transform: rotate(45deg);
+            }
+
+            // We make the resting state perfectly circular (50%), 
+            // but we animate between perfect circles and amoebas!
+            &.layer-1 {
+                animation: o-mail-VoiceRecorder-spin 2.3s linear infinite, o-mail-VoiceRecorder-deform-1 1s ease-in-out alternate infinite;
+                transition: transform 0.4s cubic-bezier(0.1, 1.5, 0.1, 1); 
+            }
+
+            &.layer-2 {
+                animation: o-mail-VoiceRecorder-spin 3.7s linear infinite reverse, o-mail-VoiceRecorder-deform-2 1.3s ease-in-out alternate infinite;
+                transition: transform 0.8s cubic-bezier(0.1, 1.5, 0.1, 1);
+            }
+
+            &.layer-3 {
+                animation: o-mail-VoiceRecorder-spin 5.1s linear infinite, o-mail-VoiceRecorder-deform-3 1.7s ease-in-out alternate infinite;
+                transition: transform 1.2s cubic-bezier(0.1, 1.5, 0.1, 1);
+            }
+        }
+
+        .fa-microphone {
+            position: relative; 
+            z-index: 10; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white; 
+            border-radius: 50%; 
+            width: 18px; // Smaller to tightly hug the icon
+            height: 18px;
+        }
+    }
 }
 
-.o-mail-VoiceRecorder-dot {
-    animation: flash 2s ease infinite;
-    animation-iteration-count: 2;
+// THE FINAL FIX: Clip the parent chat window so waves get cropped at the edge 
+// without triggering scrollbars.
+.o-mail-ChatWindow {
+    overflow: clip !important;
 }
 
-.o-mail-VoiceRecorder-elapsed {
-    width: max-content;
-    &.o-active {
-        transition: max-width 2s ease-in-out, width 1s ease-in-out;
-        max-width: 500px;
-    }
-    &:not(.o-active) {
-        transition: max-width 1s ease-in-out;
-    }
+@keyframes o-mail-VoiceRecorder-spin {
+    100% { transform: scale(inherit) rotate(360deg); }
+}
+
+// Animate from a perfect circle to the jagged amoebas, so it rests cleanly
+@keyframes o-mail-VoiceRecorder-deform-1 {
+    0% { border-radius: 50%; }
+    100% { border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%; }
+}
+@keyframes o-mail-VoiceRecorder-deform-2 {
+    0% { border-radius: 50%; }
+    100% { border-radius: 80% 20% 50% 50% / 30% 30% 70% 70%; }
+}
+@keyframes o-mail-VoiceRecorder-deform-3 {
+    0% { border-radius: 50%; }
+    100% { border-radius: 40% 60% 40% 60% / 60% 40% 60% 40%; }
 }
