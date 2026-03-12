@@ -10,6 +10,7 @@ class AccountMove(models.Model):
                 order.l10n_sa_qr_code_str = False
             else:
                 super(AccountMove, order)._compute_qr_code_str()
+<<<<<<< 5bd0484b4108c17f41d6060088c88485bdd653a6
 
     def _move_has_settle_or_deposit_pos_order(self):
         """
@@ -20,3 +21,22 @@ class AccountMove(models.Model):
         if not hasattr(self.env['pos.order.line'], '_is_settle_or_deposit'):
             return False
         return any(line._is_settle_or_deposit() for line in self.sudo().pos_order_ids.lines)
+||||||| 4b6bc6572a7a65106210328d4f2e10d1bb29a9d8
+=======
+
+    def l10n_sa_pos_ensure_invoice_pdf(self):
+        """Generate the invoice PDF on demand for SA POS.
+
+        ZATCA clearance/reporting is already processed at checkout time.
+        This generates only the PDF (no ZATCA re-submission, no email) so
+        that "Reprint Invoice" serves the real signed invoice rather than a
+        proforma.
+        """
+        self.ensure_one()
+        if not self.invoice_pdf_report_id:
+            # sending_methods={} skips email; ZATCA is already 'sent' so
+            # _is_sa_edi_applicable returns False and it is not re-submitted.
+            self.env['account.move.send']._generate_and_send_invoices(
+                self, sending_methods={}
+            )
+>>>>>>> dcb869fa2289c551a754a13f0c98bdb21b220542
