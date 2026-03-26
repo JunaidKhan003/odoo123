@@ -336,3 +336,9 @@ class AccountMoveLine(models.Model):
         ):
             return self.product_id.categ_id.property_stock_valuation_account_id
         return super()._get_exchange_account(company, amount)
+
+    def create(self, vals_list):
+        if self._context.get('is_price_change'):
+            # If AMLs are created through a price change, we want to avoid applying taxes
+            vals_list = [val for val in vals_list if val.get('display_type') != 'tax']
+        return super().create(vals_list)
