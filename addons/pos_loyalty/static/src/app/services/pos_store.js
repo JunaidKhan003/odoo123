@@ -757,12 +757,26 @@ patch(PosStore.prototype, {
         const rewardLines = order._get_reward_lines();
         const partner = order.getPartner();
         let couponData = Object.values(order.uiState.couponPointChanges).reduce((agg, pe) => {
+<<<<<<< e1f4b3510b583ce916ea16f143d32fe6cde9ccd9
             const netPoints =
                 pe.points - order._getPointsCorrection(ProgramModel.get(pe.program_id));
+||||||| 7c53969fd0c4471a13cf9af21de63dd215981f0c
+=======
+            const earnedPoints =
+                pe.points - order._getPointsCorrection(ProgramModel.get(pe.program_id));
+>>>>>>> 701e3a1e70f64d700eb44a8557eb331a99aa8dc7
             agg[pe.coupon_id] = Object.assign({}, pe, {
+<<<<<<< e1f4b3510b583ce916ea16f143d32fe6cde9ccd9
                 points: netPoints,
                 won: netPoints,
                 spent: 0,
+||||||| 7c53969fd0c4471a13cf9af21de63dd215981f0c
+                points: pe.points - order._getPointsCorrection(ProgramModel.get(pe.program_id)),
+=======
+                points: earnedPoints,
+                points_earned: earnedPoints,
+                points_spent: 0,
+>>>>>>> 701e3a1e70f64d700eb44a8557eb331a99aa8dc7
             });
             const program = ProgramModel.get(pe.program_id);
             if (
@@ -782,8 +796,14 @@ patch(PosStore.prototype, {
             if (!couponData[couponId]) {
                 couponData[couponId] = {
                     points: 0,
+<<<<<<< e1f4b3510b583ce916ea16f143d32fe6cde9ccd9
                     spent: 0,
                     won: 0,
+||||||| 7c53969fd0c4471a13cf9af21de63dd215981f0c
+=======
+                    points_earned: 0,
+                    points_spent: 0,
+>>>>>>> 701e3a1e70f64d700eb44a8557eb331a99aa8dc7
                     program_id: reward.program_id.id,
                     coupon_id: couponId,
                     barcode: false,
@@ -799,7 +819,12 @@ patch(PosStore.prototype, {
                 !couponData[couponId].line_codes.push(line.reward_identifier_code);
             }
             couponData[couponId].points -= line.points_cost;
+<<<<<<< e1f4b3510b583ce916ea16f143d32fe6cde9ccd9
             couponData[couponId].spent += line.points_cost;
+||||||| 7c53969fd0c4471a13cf9af21de63dd215981f0c
+=======
+            couponData[couponId].points_spent += line.points_cost;
+>>>>>>> 701e3a1e70f64d700eb44a8557eb331a99aa8dc7
         }
         // We actually do not care about coupons for 'current' programs that did not claim any reward, they will be lost if not validated
         couponData = Object.fromEntries(
