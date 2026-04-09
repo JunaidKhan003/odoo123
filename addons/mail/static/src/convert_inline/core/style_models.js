@@ -47,6 +47,7 @@ export class StyleInfo extends Map {
 
     dirty = true;
     sortedEntries = null;
+    maxSequence = 0;
     getPropertyValue(propertyName) {
         return this.get(propertyName)?.value ?? "";
     }
@@ -71,6 +72,9 @@ export class StyleInfo extends Map {
             value = { value };
         }
         value = new PropertyInfo(value);
+        if (this.maxSequence < value.sequence) {
+            this.maxSequence = value.sequence;
+        }
         return super.set(key, value);
     }
     delete() {
