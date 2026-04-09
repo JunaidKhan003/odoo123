@@ -14,10 +14,16 @@ export class ImageStrategyPlugin extends Plugin {
     ];
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
-        style_rules_processors: [[this.provideStyleRules.bind(this), ImageStrategyPlugin.id]],
+        attribute_rules_processors: [
+            [this.provideAttributeRules.bind(this), ImageStrategyPlugin.id],
+        ],
     };
 
     // fix images padding
+    // padding concern is only there for microsoft outlook => should be solved then
+    // that concern is actually there for any node which is not a td
+    // either keep padding on image to stay coherent with the current padding logic
+    // OR remove padding everywhere and make it a MSO concern?
     // background images => vml strategy?
     // attachment thumbnails
     // media list img without height?
@@ -28,6 +34,16 @@ export class ImageStrategyPlugin extends Plugin {
     // mx-auto in table cells?
     // img with font-family simple quote/double quote issue?
     // font icons to images
+
+    provideAttributeRules(rules) {
+        // height and width attributes are specified through applyLayoutStrategy
+        rules.block("height", { when: this.isImg.bind(this) });
+        rules.block("width", { when: this.isImg.bind(this) });
+    }
+
+    isImg({ nodeInfo }) {
+        return nodeInfo.referenceNode.nodeName === "IMG";
+    }
 
     applyLayoutStrategy(nodeInfo) {
         let analysis;
@@ -105,11 +121,6 @@ export class ImageStrategyPlugin extends Plugin {
             { "border-width": { value: "0", priority: "important" } },
             shouldBeBlock ? { display: "block" } : {}
         );
-        img.style.removeProperty("height");
-        img.style.removeProperty("width");
-        img.style.removeProperty("max-width");
-        img.removeAttribute("width");
-        img.removeAttribute("height");
         const dimensions = this.extractImageDimensions(nodeInfo);
         Object.assign(style, dimensions.style);
         StyleInfo.from(style).applyOnElement(img);
@@ -158,18 +169,6 @@ export class ImageStrategyPlugin extends Plugin {
             }
         }
         return { attributes, style };
-    }
-
-    provideStyleRules(rules) {
-        rules.allow("height", {
-            when: ({ nodeInfo }) => nodeInfo.referenceNode.nodeName === "IMG",
-        });
-        rules.allow("width", {
-            when: ({ nodeInfo }) => nodeInfo.referenceNode.nodeName === "IMG",
-        });
-        rules.allow("max-width", {
-            when: ({ nodeInfo }) => nodeInfo.referenceNode.nodeName === "IMG",
-        });
     }
 }
 
