@@ -15,6 +15,9 @@ import { uuid } from "@web/core/utils/strings";
  *   (permanent but it may be replaced by something else in the fragment)
  */
 
+/**
+ * TODO EGGMAIL: simplify NodeInfo due to vdom changes (no need for vdom anymore)
+ */
 export class NodeInfo {
     fragment = undefined;
     hasLayoutStrategy = false;

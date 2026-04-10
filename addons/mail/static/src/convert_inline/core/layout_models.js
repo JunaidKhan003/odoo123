@@ -4,7 +4,7 @@ import { ObjectMap, SetMap } from "../maps";
 import { StyleInfo, StyleInfoMap } from "./style_models";
 
 export class NodePositionManager extends Array {
-    registerNodes(nodes) {
+    registerNodes(nodes = []) {
         const nodeIds = [];
         for (const node of nodes) {
             nodeIds.push(this.length);
@@ -23,10 +23,9 @@ export class NodePositionManager extends Array {
         }
     }
 
-    renderContext(nodes) {
-        return {
-            nodeIds: this.registerNodes(nodes),
-        };
+    renderContext(context = {}) {
+        const { nodes } = context;
+        return { ...context, nodeIds: this.registerNodes(nodes) };
     }
 
     get template() {
@@ -117,15 +116,57 @@ export class LayoutModel {
         );
     }
 
-    renderContext(nodePositionManager) {
-        return { model: this, nodePositionManager };
+    renderContext(context = {}) {
+        return { ...context, model: this };
     }
 
     renderToFragment() {
         const nodePositionManager = new NodePositionManager();
-        const fragment = renderToFragment(this.template, this.renderContext(nodePositionManager));
+        const fragment = renderToFragment(
+            this.template,
+            this.renderContext({ nodePositionManager })
+        );
         nodePositionManager.setNodePositions(fragment);
         return fragment;
+    }
+}
+
+export class LayoutModelRef extends LayoutModel {
+    static template = "mail.LayoutModelRef";
+
+    constructor({ hooks = {} } = {}) {
+        super(...arguments);
+        this.hooks = hooks;
+    }
+}
+
+export class LayoutModelRefChildNodes extends LayoutModelRef {
+    constructor({ childNodes = [], hooks = {} } = {}) {
+        super(...arguments);
+        this.childNodes = childNodes;
+        if (!hooks.content) {
+            this.hooks.content = { isTemplate: true, template: "mail.LayoutModelChildNodes" };
+        }
+    }
+}
+
+export class LayoutModelRefTag extends LayoutModelRefChildNodes {
+    constructor({ hooks = {}, tag } = {}) {
+        super(...arguments);
+        this.tag = tag;
+        if (!hooks.content) {
+            this.hooks.content = { isTemplate: true, template: "mail.LayoutModelTag" };
+        }
+    }
+}
+
+export class LayoutModelList extends LayoutModelRef {
+    constructor({ hooks = {}, modelList = [] } = {}) {
+        super(...arguments);
+        this.modelList = modelList;
+        if (!hooks.content) {
+            this.hooks.content = { isTemplate: true, template: "mail.LayoutModelList" };
+        }
     }
 }
 
