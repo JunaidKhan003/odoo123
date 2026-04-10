@@ -2,6 +2,7 @@ import { xml } from "@odoo/owl";
 import { renderToFragment } from "@web/core/utils/render";
 import { ObjectMap, SetMap } from "../maps";
 import { StyleInfo, StyleInfoMap } from "./style_models";
+import { renderAttributes } from "./utils";
 
 export class NodePositionManager extends Array {
     registerNodes(nodes = []) {
@@ -108,12 +109,11 @@ export class LayoutModel {
     }
 
     renderAttributes(ref = "root") {
-        return Object.assign(
-            {},
-            this.refToAttributes.get(ref),
-            { class: [...this.refToClassNames.get(ref).values()].join(" ") || undefined },
-            { style: this.refToStyleInfo.get(ref).toString() || undefined }
-        );
+        return renderAttributes({
+            attributes: this.refToAttributes.get(ref),
+            classNames: this.refToClassNames.get(ref),
+            styleInfo: this.refToStyleInfo.get(ref),
+        });
     }
 
     renderContext(context = {}) {
@@ -169,6 +169,10 @@ export class LayoutModelList extends LayoutModelRef {
         }
     }
 }
+
+/**
+ * TODO EGGMAIL: remove/move/adapt ?
+ */
 
 export class LayoutTable extends LayoutModel {
     rows = [];

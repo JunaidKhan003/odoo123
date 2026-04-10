@@ -1,6 +1,6 @@
 import { Plugin } from "../plugin";
 import { registry } from "@web/core/registry";
-import { NodeInfo } from "./vdom_models";
+import { NodeInfo } from "./node_models";
 
 export class NodeInfoPlugin extends Plugin {
     static id = "nodeInfo";
@@ -9,11 +9,7 @@ export class NodeInfoPlugin extends Plugin {
         "createTemplateNode",
         "getNodeInfo",
         "processChildNodes",
-        "renderEmailHtml",
     ];
-    resources = {
-        on_render_email_template_handlers: this.renderEmailHtml.bind(this),
-    };
 
     setup() {
         this.referenceToInfo = new WeakMap();
@@ -74,24 +70,6 @@ export class NodeInfoPlugin extends Plugin {
             NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
             filter
         );
-    }
-
-    /**
-     * TODO EGGMAIL: move the following in a "render_plugin"
-     */
-
-    ensureTemplateContent(template) {
-        if (!template.content.firstChild) {
-            const paragraph = this.config.referenceDocument.createElement("P");
-            const br = this.config.referenceDocument.createElement("BR");
-            paragraph.append(br);
-            template.content.appendChild(paragraph);
-        }
-    }
-
-    renderEmailHtml(template, options = {}) {
-        // TODO EGGMAIL: use the LayoutModel tree to render the final email
-        this.ensureTemplateContent(template);
     }
 }
 

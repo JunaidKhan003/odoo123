@@ -7,7 +7,7 @@ export class StyleInfoMap extends Map {
     }
     assign(source, key) {
         const styleInfo = this.get(key);
-        styleInfo.merge(StyleInfo.from(source));
+        styleInfo.merge(StyleInfo.from(source), styleInfo.maxSequence);
         return styleInfo;
     }
 }
