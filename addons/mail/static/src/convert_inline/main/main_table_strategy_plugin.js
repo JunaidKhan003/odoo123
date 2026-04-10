@@ -7,7 +7,7 @@ import { StyleInfo } from "../core/style_models";
 
 export class MainTableStrategyPlugin extends Plugin {
     static id = "mainTableStrategy";
-    static dependencies = ["filterContent", "measurementSnapshot", "rules", "style", "vDom"];
+    static dependencies = ["filterContent", "measurementSnapshot", "rules", "style", "nodeInfo"];
     resources = {
         apply_layout_strategy_overrides: withSequence(2, this.applyLayoutStrategy.bind(this)),
         on_reference_content_loaded_handlers: this.identifyLayout.bind(this),

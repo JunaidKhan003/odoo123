@@ -6,7 +6,7 @@ import { blockTagNames } from "@html_editor/utils/blocks";
 
 export class ResponsiveBlockPlugin extends Plugin {
     static id = "responsiveBlock";
-    static dependencies = ["measurementSnapshot", "math", "vDom"];
+    static dependencies = ["measurementSnapshot", "math", "nodeInfo"];
     static shared = ["getLayoutBlock", "isBlock"];
     resources = {
         on_parse_layout_with_dimensions_handlers: this.computeBlocks.bind(this),

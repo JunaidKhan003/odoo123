@@ -22,7 +22,7 @@ export class HybridFluidStrategyPlugin extends Plugin {
         "math",
         "responsiveBlock",
         "rules",
-        "vDom",
+        "nodeInfo",
     ];
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),

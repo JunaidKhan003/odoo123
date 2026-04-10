@@ -7,7 +7,7 @@ const { DESKTOP, MOBILE } = DIMENSIONS;
 
 export class TableStrategyPlugin extends Plugin {
     static id = "tableStrategy";
-    static dependencies = ["responsiveBlock", "vDom"];
+    static dependencies = ["responsiveBlock", "nodeInfo"];
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
     };

@@ -4,7 +4,7 @@ import { withSequence } from "@html_editor/utils/resource";
 
 export class LayoutStrategyPlugin extends Plugin {
     static id = "layoutStrategy";
-    static dependencies = ["measurementSnapshot", "rules", "vDom"];
+    static dependencies = ["measurementSnapshot", "rules", "nodeInfo"];
     resources = {
         apply_layout_strategy_overrides: withSequence(1, this.applyDiscardStrategy.bind(this)),
         on_apply_layout_strategies_handlers: this.applyLayoutStrategies.bind(this),

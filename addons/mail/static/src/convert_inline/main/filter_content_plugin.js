@@ -24,7 +24,7 @@ const ALLOWED_CSS_DISPLAY_VALUES = new Set(["block", "inline", "inline-block", "
 
 export class FilterContentPlugin extends Plugin {
     static id = "filterContent";
-    static dependencies = ["measurementSnapshot", "responsiveBlock", "rules", "style", "vDom"];
+    static dependencies = ["measurementSnapshot", "responsiveBlock", "rules", "style", "nodeInfo"];
     static shared = ["getBodyGlobalStyleInfo", "getBodyTextStyleInfo", "isInvisible"];
     resources = {
         attribute_rules_processors: [

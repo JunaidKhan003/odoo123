@@ -2,8 +2,8 @@ import { Plugin } from "../plugin";
 import { registry } from "@web/core/registry";
 import { NodeInfo } from "./vdom_models";
 
-export class VDomPlugin extends Plugin {
-    static id = "vDom";
+export class NodeInfoPlugin extends Plugin {
+    static id = "nodeInfo";
     static shared = [
         "createReferenceTreeWalker",
         "createTemplateNode",
@@ -194,4 +194,4 @@ export class VDomPlugin extends Plugin {
     }
 }
 
-registry.category("mail-html-conversion-core-plugins").add(VDomPlugin.id, VDomPlugin);
+registry.category("mail-html-conversion-core-plugins").add(NodeInfoPlugin.id, NodeInfoPlugin);
