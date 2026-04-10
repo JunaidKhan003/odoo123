@@ -22,11 +22,9 @@ export class NodeInfo {
     fragment = undefined;
     hasLayoutStrategy = false;
     isDiscarded = false;
-    renderId = uuid();
 
-    constructor({ referenceNode, vNode }) {
+    constructor({ referenceNode }) {
         this.referenceNode = referenceNode;
-        this.vNode = vNode;
     }
 
     defineLayoutStrategy({ pluginId, isDiscarded = false } = {}) {
