@@ -260,8 +260,12 @@ test("can adapt with 'more' menu sections behavior", async () => {
 
     // TODO: this test case doesn't make sense since it relies on small widths
     // with `env.isSmall` still returning `false`.
-    const env = await makeMockEnv();
-    Object.defineProperty(env, "isSmall", { get: () => false });
+    await makeMockEnv();
+    Object.defineProperty(getService("ui"), "isSmall", {
+        get: () => false,
+        set: () => {},        // ui service's resize handler writes here — silently ignored
+    });
+
 
     // Set menu and mount
     getService("menu").setCurrentMenu(1);
@@ -331,8 +335,12 @@ test("'more' menu sections adaptations do not trigger render in some cases", asy
 
     // TODO: this test case doesn't make sense since it relies on small widths
     // with `env.isSmall` still returning `false`.
-    const env = await makeMockEnv();
-    Object.defineProperty(env, "isSmall", { get: () => false });
+    await makeMockEnv();
+    Object.defineProperty(getService("ui"), "isSmall", {
+        get: () => false,
+        set: () => {},        // ui service's resize handler writes here — silently ignored
+    });
+
 
     const navbar = await mountWithCleanup(MyNavbar);
 
@@ -436,8 +444,12 @@ test("'more' menu sections properly updated on app change", async () => {
 
     // TODO: this test case doesn't make sense since it relies on small widths
     // with `env.isSmall` still returning `false`.
-    const env = await makeMockEnv();
-    Object.defineProperty(env, "isSmall", { get: () => false });
+    await makeMockEnv();
+    Object.defineProperty(getService("ui"), "isSmall", {
+        get: () => false,
+        set: () => {},        // ui service's resize handler writes here — silently ignored
+    });
+
 
     // Set menu and mount
     getService("menu").setCurrentMenu(1);
@@ -497,4 +509,93 @@ test("Do not execute adapt when navbar is destroyed", async () => {
     destroy(navbar);
     await runAllTimers();
     expect.verifySteps([]);
+});
+
+test.tags("desktop");
+test("navbar displays app brand and menu sections on desktop width", async () => {
+    defineMenus([
+        {
+            id: 1,
+            name: "My App",
+            children: [
+                { id: 10, name: "Section 1" },
+                { id: 11, name: "Section 2" },
+            ],
+        },
+    ]);
+
+    // Set desktop width
+    await resize({ width: 1200 });
+
+    await makeMockEnv();
+    getService("menu").setCurrentMenu(1);
+    await mountWithCleanup(NavBar);
+
+    // App brand should be visible on desktop width
+    expect(".o_menu_brand").toBeVisible();
+    expect(".o_menu_brand").toHaveText("My App");
+
+    // Menu sections should be visible on desktop width
+    expect(".o_menu_sections").toBeVisible();
+    expect(".o_menu_sections > *").toHaveCount(2);
+});
+
+test.tags("desktop");
+test("navbar hides app brand and menu sections on mobile width", async () => {
+    defineMenus([
+        {
+            id: 1,
+            name: "My App",
+            children: [
+                { id: 10, name: "Section 1" },
+                { id: 11, name: "Section 2" },
+            ],
+        },
+    ]);
+
+    // Set mobile width
+    await resize({ width: 500 });
+
+    await makeMockEnv();
+    getService("menu").setCurrentMenu(1);
+    await mountWithCleanup(NavBar);
+
+    // App brand should be hidden on mobile width
+    expect(".o_menu_brand").toHaveCount(0);
+
+    // Menu sections should be hidden on mobile width
+    expect(".o_menu_sections").toHaveCount(0);
+});
+
+test.tags("desktop");
+test("navbar adapts app brand and menu sections on resize from desktop to mobile", async () => {
+    defineMenus([
+        {
+            id: 1,
+            name: "My App",
+            children: [
+                { id: 10, name: "Section 1" },
+                { id: 11, name: "Section 2" },
+            ],
+        },
+    ]);
+
+    // Start with desktop width
+    await resize({ width: 1200 });
+
+    await makeMockEnv();
+    getService("menu").setCurrentMenu(1);
+    await mountWithCleanup(NavBar);
+
+    // App brand and menu sections should be visible on desktop width
+    expect(".o_menu_brand").toBeVisible();
+    expect(".o_menu_sections").toBeVisible();
+
+    // Resize to mobile width
+    await resize({ width: 500 });
+    await waitNavbarAdaptation();
+
+    // App brand and menu sections should be hidden on mobile width
+    expect(".o_menu_brand").toHaveCount(0);
+    expect(".o_menu_sections").toHaveCount(0);
 });
