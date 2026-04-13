@@ -185,3 +185,50 @@ class TestTaskDependencies(TestProjectCommon):
         # Original Node should have new relations
         self.assertEqual(len(node1.dependent_ids), 2)
         self.assertEqual(len(node3.depend_on_ids), 2)
+
+    def test_admin_dependency_toggle(self):
+        """ Test that a Project Manager can toggle task dependencies without raising
+            an AccessError on global message subtypes. Additionally, ensure that
+            toggling this feature does not incorrectly strip the global dependency
+            group when a project that is hidden from the user is still utilizing it.
+        """
+        project_group = self.env.ref('project.group_project_task_dependencies')
+        base_user_group = self.env.ref('base.group_user')
+
+        # Ensure base user group implies the project group
+        base_user_group.sudo().write({'implied_ids': [Command.link(project_group.id)]})
+
+        # Ensure Project Manager is strictly bound to the main company
+        self.user_projectmanager.write({
+            'company_ids': [Command.link(self.env.company.id)],
+            'company_id': self.env.company.id,
+        })
+
+        # Create another company and assign project goats to it so that goats is
+        # hidden from the Project Manager
+        company_2 = self.env['res.company'].create({'name': 'Hidden Company'})
+        self.project_goats.write({
+            'company_id': company_2.id,
+            'allow_task_dependencies': True,
+        })
+
+        # Sanity Checks: Prove the visibility is what we expect
+        visible_project_visible = self.env['project.project'].with_user(self.user_projectmanager).search([
+            ('id', '=', self.project_pigs.id),
+        ])
+        self.assertTrue(visible_project_visible, "user_projectmanager must be able to see project_pigs.")
+
+        hidden_project_visible = self.env['project.project'].with_user(self.user_projectmanager).search([
+            ('id', '=', self.project_goats.id),
+        ])
+        self.assertFalse(hidden_project_visible, "user_projectmanager should not be able to see project_goats.")
+
+        # The Manager turns off dependencies on their visible project, which can raise AccessError without elevated permissions
+        self.project_pigs.with_user(self.user_projectmanager).write({'allow_task_dependencies': False})
+
+        # Assert that the project group survives the toggle since the hidden project uses task dependencies.
+        self.assertIn(
+            project_group,
+            base_user_group.implied_ids,
+            "The dependency group was incorrectly removed from base.group_user. The search_count likely lacks sudo().",
+        )
