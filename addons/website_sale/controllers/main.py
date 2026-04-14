@@ -155,7 +155,9 @@ class WebsiteSale(payment_portal.PaymentPortal):
     def _add_search_subdomains_hook(self, _search):
         return []
 
-    def _get_shop_domain(self, search, category, attribute_value_dict, search_in_description=True):
+    def _get_shop_domain(
+        self, search, category, attribute_value_dict, search_in_description=True, tags=None
+    ):
         domains = [request.website.sale_product_domain()]
         if search:
             for srch in search.split(" "):
@@ -179,6 +181,14 @@ class WebsiteSale(payment_portal.PaymentPortal):
         if attribute_value_dict:
             domains.extend(
                 request.env["product.template"]._get_attribute_value_domain(attribute_value_dict)
+            )
+
+        if tags:
+            domains.append(
+                Domain.OR([
+                    Domain("product_tag_ids", "in", tags),
+                    Domain("product_variant_ids.additional_product_tag_ids", "in", tags),
+                ])
             )
 
         return Domain.AND(domains)
@@ -394,17 +404,21 @@ class WebsiteSale(payment_portal.PaymentPortal):
             options, post, search, website
         )
 
+        search_term = fuzzy_search_term if fuzzy_search_term else search
+        shop_domain = self._get_shop_domain(
+            search_term,
+            category,
+            attribute_value_dict,
+            tags=tags if filter_by_tags_enabled else None,
+        )
+        shop_query = request.env["product.template"]._search(shop_domain)
+
         filter_by_price_enabled = website.is_view_active("website_sale.filter_products_price")
         if filter_by_price_enabled:
             # TODO Find an alternative way to obtain the domain through the search metadata.
-            Product = request.env["product.template"]
-            search_term = fuzzy_search_term if fuzzy_search_term else search
-            domain = self._get_shop_domain(search_term, category, attribute_value_dict)
-
             # This is ~4 times more efficient than a search for the cheapest and most expensive
             # products
-            query = Product._search(domain)
-            sql = query.select(
+            sql = shop_query.select(
                 SQL(
                     "COALESCE(MIN(list_price), 0) * %(conversion_rate)s, COALESCE(MAX(list_price), 0) * %(conversion_rate)s",  # noqa: E501
                     conversion_rate=conversion_rate,
@@ -436,8 +450,8 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 Domain.AND([
                     Domain("visible_to_customers", "=", True),
                     Domain.OR([
-                        Domain("product_template_ids.is_published", "=", True),
-                        Domain("product_ids.is_published", "=", True),
+                        Domain("product_template_ids", "in", shop_query),
+                        Domain("product_product_ids.product_tmpl_id", "in", shop_query),
                     ]),
                     website_domain,
                 ])
@@ -501,13 +515,9 @@ class WebsiteSale(payment_portal.PaymentPortal):
         ProductAttributeValue = request.env["product.attribute.value"]
         pavs_per_attribute = defaultdict(lambda: ProductAttributeValue)
         if products:
-            search_term = fuzzy_search_term if fuzzy_search_term else search
-            product_query = request.env["product.template"]._search(
-                self._get_shop_domain(search_term, category, attribute_value_dict)
-            )
             grouped_pavs = ProductAttributeValue._read_group(
                 domain=[
-                    ("pav_attribute_line_ids.product_tmpl_id", "in", product_query),
+                    ("pav_attribute_line_ids.product_tmpl_id", "in", shop_query),
                     ("attribute_id.visibility", "=", "visible"),
                 ],
                 groupby=["attribute_id"],
@@ -582,6 +592,14 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 indent=2,
             )
         values.update(self._get_additional_shop_values(values, **post))
+
+        nb_filter_sections = (
+            len(attributes)
+            + (1 if filter_by_tags_enabled and all_tags else 0)
+            + (1 if filter_by_price_enabled and available_min_price != available_max_price else 0)
+        )
+        values["default_expand_filter_sections"] = nb_filter_sections < 4
+
         return request.render("website_sale.products", values)
 
     @route(
