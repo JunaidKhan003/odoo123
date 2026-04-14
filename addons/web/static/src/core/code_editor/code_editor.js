@@ -68,6 +68,7 @@ export class CodeEditor extends Component {
         readonly: { type: Boolean, optional: true },
         onChange: { type: Function, optional: true },
         onBlur: { type: Function, optional: true },
+        onCursorPositionChange: { type: Function, optional: true },
         class: { type: String, optional: true },
         theme: {
             type: String,
@@ -103,29 +104,30 @@ export class CodeEditor extends Component {
         onWillStart(async () => await loadBundle("web.ace_lib"));
 
         const sessions = {};
+
+        const onCursorChange = useDebounced(() => {
+            this.props.onCursorPositionChange?.(this.aceEditor.getCursorPosition());
+        }, "animationFrame");
+
         // The ace library triggers the "change" event even if the change is
         // programmatic. Even worse, it triggers 2 "change" events in that case,
         // one with the empty string, and one with the new value. We only want
         // to notify the parent of changes done by the user, in the UI, so we
         // use this flag to filter out noisy "change" events.
         let ignoredAceChange = false;
-
-        // We must debounce the onChange as ace has logic which also listens
-        // to this event (such as the cursor position), this ensures everything
-        // is done before calling the callback.
-        this.onChange = useDebounced(() => {
+        const onChange = () => {
             if (this.props.editorState) {
                 const session = this.aceEditor.getSession();
                 this.props.editorState._canUndo = session.getUndoManager().canUndo();
                 this.props.editorState._canRedo = session.getUndoManager().canRedo();
             }
 
-            if (ignoredAceChange) {
-                ignoredAceChange = false;
-            } else if (this.props.onChange) {
-                this.props.onChange(this.aceEditor.getValue(), this.aceEditor.getCursorPosition());
+            if (!ignoredAceChange && this.props.onChange) {
+                this.props.onChange(this.aceEditor.getValue());
             }
-        }, "animationFrame");
+
+            onCursorChange();
+        };
 
         useLayoutEffect(
             (el) => {
@@ -153,6 +155,8 @@ export class CodeEditor extends Component {
                 if (!sessions[this.props.sessionId]) {
                     sessions[this.props.sessionId] = session;
                 }
+                session.setValue(this.props.value);
+                session.on("change", onChange);
 
                 if (this.props.editorState) {
                     this.props.editorState._setSession(session);
@@ -164,9 +168,6 @@ export class CodeEditor extends Component {
                         this.setCursorPosition(this.props.cursorPosition);
                     }
                 });
-
-                session.setValue(this.props.value);
-                session.on("change", () => this.onChange());
 
                 this.aceEditor.on("blur", () => {
                     if (this.props.onBlur) {
@@ -218,6 +219,7 @@ export class CodeEditor extends Component {
                     if (session.getValue() !== value) {
                         ignoredAceChange = true;
                         session.setValue(value);
+                        ignoredAceChange = false;
                     }
                 } else {
                     session = new window.ace.EditSession(value);
@@ -227,7 +229,7 @@ export class CodeEditor extends Component {
                         tabSize: 2,
                         useSoftTabs: true,
                     });
-                    session.on("change", () => this.onChange());
+                    session.on("change", onChange);
                     sessions[sessionId] = session;
                 }
 
