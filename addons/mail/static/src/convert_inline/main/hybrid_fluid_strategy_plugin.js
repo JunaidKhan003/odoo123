@@ -154,8 +154,7 @@ export class HybridFluidStrategyPlugin extends Plugin {
             }
         }
         const fragment = this.config.referenceDocument.createDocumentFragment();
-        const templateNode = this.createTemplateNode(nodeInfo);
-        this.applyStyleRules(templateNode, nodeInfo);
+        const templateNode = this.cloneReferenceNode(nodeInfo);
         templateNode.append(...rows.map((row) => row.renderToFragment()));
         fragment.append(templateNode);
         nodeInfo.fragment = fragment;

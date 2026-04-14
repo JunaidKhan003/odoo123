@@ -2,12 +2,14 @@ import { Plugin } from "../plugin";
 import { registry } from "@web/core/registry";
 import { NodeInfo } from "./node_models";
 
+const ALLOWED_NODE_TYPES = [Node.ELEMENT_NODE, Node.TEXT_NODE];
+
 export class NodeInfoPlugin extends Plugin {
     static id = "nodeInfo";
     static shared = [
         "createReferenceTreeWalker",
-        "createTemplateNode",
         "getNodeInfo",
+        "isAllowedReferenceNode",
         "processChildNodes",
     ];
 
@@ -21,7 +23,7 @@ export class NodeInfoPlugin extends Plugin {
         while (child) {
             const currentChild = child;
             child = child.nextSibling;
-            if (![Node.ELEMENT_NODE, Node.TEXT_NODE].includes(currentChild.nodeType)) {
+            if (!this.isAllowedReferenceNode(currentChild)) {
                 continue;
             }
             if (callback(currentChild) !== false) {
@@ -31,13 +33,8 @@ export class NodeInfoPlugin extends Plugin {
         return nodes;
     }
 
-    createTemplateNode(nodeInfo) {
-        const { referenceNode } = nodeInfo;
-        const templateNode =
-            referenceNode === this.config.reference
-                ? this.config.referenceDocument.createDocumentFragment()
-                : referenceNode.cloneNode();
-        return this.processThrough("template_node_processors", templateNode, nodeInfo);
+    isAllowedReferenceNode(node) {
+        return ALLOWED_NODE_TYPES.includes(node.nodeType);
     }
 
     /**

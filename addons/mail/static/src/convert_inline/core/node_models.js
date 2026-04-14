@@ -1,44 +1,92 @@
-import { renderToElement } from "@web/core/utils/render";
 import { StyleInfo } from "./style_models";
-import { renderAttributes } from "./utils";
 
 export class NodeInfo {
-    hasLayoutStrategy = false;
     isDiscarded = false;
 
     constructor({ referenceNode }) {
         // node from this.config.reference
         this.referenceNode = referenceNode;
     }
-
-    defineLayoutStrategy({ pluginId, isDiscarded = false } = {}) {
-        this.hasLayoutStrategy = true;
-        this.isDiscarded = isDiscarded;
-        this.pluginId = pluginId;
-    }
 }
 
 export class NodeAnalysis {
-    children = [];
-    nodeInfos = [];
+    nodeInfos = new Set();
     analysis = {};
+    childrenAnalysis = new Set();
 
-    /**
-     * TODO EGGMAIL: define other identities (eg fragment + related ElementIdentity/TextIdentity + mapping?)
-     */
-    constructor({ identity } = {}) {
+    constructor({ identity, nodeInfo, parent } = {}) {
         this.identity = identity;
+        this.setParent(parent);
+        this.nodeInfos.add(nodeInfo);
+    }
+
+    setParent(parent) {
+        if (!parent) {
+            return;
+        }
+        this.parent = parent;
+        // Always append in the parent children set, even if already present.
+        parent.childrenAnalysis.delete(this);
+        parent.childrenAnalysis.add(this);
+    }
+
+    firstChild() {
+        this.children().next().value;
+    }
+
+    children() {
+        this.childrenAnalysis.values();
     }
 }
 
-export class ElementIdentity {
+class Identity {
+    canMerge;
+    canParentMerge;
+    pluginIds = new Set();
+
+    constructor({ canMerge, canParentMerge } = {}) {
+        this.canMerge = canMerge;
+        this.canParentMerge = canParentMerge;
+    }
+
+    /**
+     * Can be overridden to define how 2 identities should be merged together
+     */
+    merge(originalIdentity) {
+        return originalIdentity;
+    }
+}
+
+/**
+ * TODO EGGMAIL: implement API so that plugins can modify/define characteristics?
+ * Objective of identity is to provide an API for a LayoutModel to get the required arguments
+ * for that layoutModel.
+ * => identity is closely related to a node, either text or element
+ */
+export class ElementIdentity extends Identity {
     tag;
     styleInfo = new StyleInfo();
     attributes = {};
     classNames = new Set();
 
     constructor(options) {
+        options ??= {};
+        options.canMerge ??= true;
+        options.canParentMerge ??= true;
+        super(options);
+        this.tag = options.tag;
         this.setAttributes(options);
+    }
+
+    /**
+     * TODO EGGMAIL: evaluate if we really need the following here
+     * (maybe it's enough to store nodeInfo)
+     */
+
+    merge(originalIdentity) {
+        originalIdentity.setAttributes(this);
+        originalIdentity.tag = this.tag;
+        return originalIdentity;
     }
 
     setAttributes({ attributes = {}, classNames = "", style = {} } = {}) {
@@ -50,23 +98,18 @@ export class ElementIdentity {
         this.styleInfo.merge(StyleInfo.from(style), this.styleInfo.maxSequence);
     }
 
-    renderAttributes() {
-        return renderAttributes({
-            attributes: this.attributes,
-            classNames: this.classNames,
-            styleInfo: this.styleInfo,
-        });
-    }
-
-    render() {
-        renderToElement("mail.ElementIdentity", { identity: this });
+    get style() {
+        return this.styleInfo;
     }
 }
 
-export class TextIdentity {
+export class TextIdentity extends Identity {
     content;
 
     constructor({ content } = {}) {
+        super({ canMerge: false, canParentMerge: false });
+        // TODO EGGMAIL: same consideration as ElementIdentity: do we really
+        // need node details? We could just get it from the actual node later.
         this.content = content;
     }
 }

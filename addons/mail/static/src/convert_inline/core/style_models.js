@@ -93,7 +93,7 @@ export class StyleInfo extends Map {
      * @param {number} [sequence]
      */
     merge(styleInfo, sequence) {
-        for (const [propertyName, propertyInfo] of styleInfo.entries()) {
+        for (const [propertyName, propertyInfo] of styleInfo) {
             const thisPriority = this.getPropertyPriority(propertyName);
             const thisSequence = this.getPropertySequence(propertyName);
             const priority = styleInfo.getPropertyPriority(propertyName);
@@ -122,7 +122,7 @@ export class StyleInfo extends Map {
             // overwrite what a shorthand property with lower specificity defines.
             // Example: in the final inline style, border-radius with sequence 1
             // should be written BEFORE border-top-left-radius with sequence 2.
-            this.sortedEntries = [...this.entries()].sort(
+            this.sortedEntries = [...this].sort(
                 ([, propertyInfoA], [, propertyInfoB]) =>
                     propertyInfoA.sequence - propertyInfoB.sequence
             );

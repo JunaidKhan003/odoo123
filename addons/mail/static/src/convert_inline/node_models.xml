@@ -1,5 +1,0 @@
-<templates>
-    <t t-name="mail.ElementIdentity">
-        <t t-tag="identity.tag" t-att="identity.renderAttributes()"/>
-    </t>
-</templates>
