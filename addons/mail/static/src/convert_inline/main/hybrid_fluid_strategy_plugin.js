@@ -26,6 +26,7 @@ export class HybridFluidStrategyPlugin extends Plugin {
     ];
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
+        element_identity_processors: this.evaluateElementIdentity.bind(this),
     };
 
     setup() {
@@ -34,6 +35,17 @@ export class HybridFluidStrategyPlugin extends Plugin {
             { "max-width": { value: "100%", priority: "important" } },
             768
         );
+    }
+
+    evaluateElementIdentity({ identity, analysis }, { nodeInfo }) {
+        if (!this.detectHybridFluidLayout(nodeInfo)) {
+            return;
+        }
+        // TODO EGGMAIL: don't necessarily set canParentMerge to false, maybe sometimes
+        // we want to allow merge with the current parent, evaluate parentAnalysis
+        Object.assign(identity, { canMerge: false, canParentMerge: false });
+        analysis.evaluateSyntheticChildNodes = true;
+        identity.pluginIds.add(HybridFluidStrategyPlugin.id);
     }
 
     /**

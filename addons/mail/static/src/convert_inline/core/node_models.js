@@ -14,10 +14,11 @@ export class NodeAnalysis {
     analysis = {};
     childrenAnalysis = new Set();
 
-    constructor({ identity, nodeInfo, parent } = {}) {
+    constructor({ identity, nodeInfo, parent, analysis = {} } = {}) {
         this.identity = identity;
         this.setParent(parent);
         this.nodeInfos.add(nodeInfo);
+        Object.assign(this.analysis, analysis);
     }
 
     setParent(parent) {

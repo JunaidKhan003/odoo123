@@ -32,7 +32,7 @@ export class FilterContentPlugin extends Plugin {
         ],
         style_rules_processors: [[this.provideStyleRules.bind(this), FilterContentPlugin.id]],
         is_blocked_rule_selector_predicates: this.blockUserContextSelectors.bind(this),
-        should_use_discard_strategy_predicates: this.isInvisible.bind(this),
+        should_discard_reference_node_predicates: this.isInvisible.bind(this),
     };
 
     setup() {

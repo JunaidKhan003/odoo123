@@ -14,6 +14,7 @@ export class ImageStrategyPlugin extends Plugin {
     ];
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
+        element_identity_processors: this.evaluateElementIdentity.bind(this),
         attribute_rules_processors: [
             [this.provideAttributeRules.bind(this), ImageStrategyPlugin.id],
         ],
@@ -43,6 +44,10 @@ export class ImageStrategyPlugin extends Plugin {
 
     isImg({ nodeInfo }) {
         return nodeInfo.referenceNode.nodeName === "IMG";
+    }
+
+    evaluateElementIdentity({ identity, analysis }, { nodeInfo }) {
+        
     }
 
     applyLayoutStrategy(nodeInfo) {

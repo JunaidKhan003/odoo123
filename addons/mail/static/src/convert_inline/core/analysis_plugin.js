@@ -44,7 +44,7 @@ export class AnalysisPlugin extends Plugin {
         let node = treeWalker.root;
         do {
             const nodeInfo = this.getNodeInfo(node);
-            if (!this.checkPredicates("should_use_discard_strategy_predicates", nodeInfo)) {
+            if (!this.checkPredicates("should_discard_reference_node_predicates", nodeInfo)) {
                 continue;
             }
             this.rejectedNodes.add(node);
@@ -100,7 +100,7 @@ export class AnalysisPlugin extends Plugin {
             const identity = new TextIdentity({ content: node.nodeValue });
             nodeAnalysis = new NodeAnalysis({ identity, nodeInfo, parent: parentAnalysis });
         } else {
-            const identity = this.processElementIdentity(nodeInfo, parentAnalysis);
+            const { identity, analysis } = this.processElementIdentity(nodeInfo, parentAnalysis);
             if (parentAnalysis && !identity.canParentMerge) {
                 parentAnalysis.identity.canMerge = false;
             }
@@ -108,8 +108,14 @@ export class AnalysisPlugin extends Plugin {
             if (parentAnalysis && parentAnalysis.identity.canMerge) {
                 parentAnalysis.identity = identity.merge(parentAnalysis.identity);
                 parentAnalysis.nodeInfos.add(nodeInfo);
+                Object.assign(parentAnalysis.analysis, analysis);
             } else {
-                nodeAnalysis = new NodeAnalysis({ identity, nodeInfo, parent: parentAnalysis });
+                nodeAnalysis = new NodeAnalysis({
+                    identity,
+                    nodeInfo,
+                    parent: parentAnalysis,
+                    analysis,
+                });
             }
             childNodes = this.processChildNodes(node, this.isAllowedNode);
             if (childNodes.length !== 1) {
@@ -144,20 +150,23 @@ export class AnalysisPlugin extends Plugin {
     // TODO EGGMAIL: search and replace all usages of:
     // apply_layout_strategy_overrides
     processElementIdentity(nodeInfo, parentAnalysis) {
-        const identity = this.processThrough(
+        const { identity, analysis } = this.processThrough(
             "element_identity_processors",
-            new ElementIdentity({
-                tag: nodeInfo.referenceNode.tagName,
-                attributes: this.getAttributes(nodeInfo),
-                style: this.getStyleInfo(nodeInfo),
-            }),
+            {
+                identity: new ElementIdentity({
+                    tag: nodeInfo.referenceNode.tagName,
+                    attributes: this.getAttributes(nodeInfo),
+                    style: this.getStyleInfo(nodeInfo),
+                }),
+                analysis: {},
+            },
             { nodeInfo, parentAnalysis }
         );
         if (identity.pluginIds.size === 0) {
             identity.pluginIds.add(AnalysisPlugin.id);
         }
         console.log(Array.from(identity.pluginIds).join(", "), nodeInfo);
-        return identity;
+        return { identity, analysis };
     }
 
     annotateFromChildAnalysis() {
