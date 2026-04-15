@@ -26,6 +26,7 @@ export class AnalysisPlugin extends Plugin {
     buildAnalysisTree() {
         this.discardIrrelevantNodes();
         this.mergeRedundantNodes();
+        this.addSyntheticNodeAnalysis();
         if (this.analysisTree) {
             this.annotateFromChildAnalysis();
             this.annotateFromParentAnalysis();
@@ -127,6 +128,17 @@ export class AnalysisPlugin extends Plugin {
             return;
         }
         this.analysisTree = this.buildNodeAnalysis(node);
+    }
+
+    /**
+     * some nodeAnalysis children need to be grouped into synthetic
+     * containers (eg children of a hybrid fluid row, if a cluster of inline nodes
+     * is next to a "block")
+     * it's best to have a separate phase for this to separate it from the merging
+     * phase
+     */
+    addSyntheticNodeAnalysis() {
+        return;
     }
 
     // TODO EGGMAIL: search and replace all usages of:
