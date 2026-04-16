@@ -9,16 +9,39 @@ export class NodeInfo {
     }
 }
 
+export class Analysis {
+    parsingConstraints = {};
+    ancestorConstraints = {};
+    descendantConstraints = {};
+    facts = {};
+
+    constructor(options = {}) {
+        options.parsingConstraints ??= {
+            canMerge: false,
+            canParentMerge: false,
+        };
+        this.merge(options);
+    }
+
+    merge(analysis) {
+        Object.assign(this.parsingConstraints, analysis.parsingConstraints ?? {});
+        Object.assign(this.ancestorConstraints, analysis.ancestorConstraints ?? {});
+        Object.assign(this.descendantConstraints, analysis.descendantConstraints ?? {});
+        Object.assign(this.facts, analysis.facts ?? {});
+        return this;
+    }
+}
+
 export class NodeAnalysis {
     nodeInfos = new Set();
-    analysis = {};
+    analysis = new Analysis();
     childrenAnalysis = new Set();
 
     constructor({ identity, nodeInfo, parent, analysis = {} } = {}) {
         this.identity = identity;
         this.setParent(parent);
         this.nodeInfos.add(nodeInfo);
-        Object.assign(this.analysis, analysis);
+        this.analysis.merge(analysis);
     }
 
     setParent(parent) {
@@ -41,14 +64,7 @@ export class NodeAnalysis {
 }
 
 class Identity {
-    canMerge;
-    canParentMerge;
     pluginIds = new Set();
-
-    constructor({ canMerge, canParentMerge } = {}) {
-        this.canMerge = canMerge;
-        this.canParentMerge = canParentMerge;
-    }
 
     /**
      * Can be overridden to define how 2 identities should be merged together
@@ -72,8 +88,6 @@ export class ElementIdentity extends Identity {
 
     constructor(options) {
         options ??= {};
-        options.canMerge ??= true;
-        options.canParentMerge ??= true;
         super(options);
         this.tag = options.tag;
         this.setAttributes(options);
@@ -83,7 +97,6 @@ export class ElementIdentity extends Identity {
      * TODO EGGMAIL: evaluate if we really need the following here
      * (maybe it's enough to store nodeInfo)
      */
-
     merge(originalIdentity) {
         originalIdentity.setAttributes(this);
         originalIdentity.tag = this.tag;
@@ -108,7 +121,7 @@ export class TextIdentity extends Identity {
     content;
 
     constructor({ content } = {}) {
-        super({ canMerge: false, canParentMerge: false });
+        super(...arguments);
         // TODO EGGMAIL: same consideration as ElementIdentity: do we really
         // need node details? We could just get it from the actual node later.
         this.content = content;

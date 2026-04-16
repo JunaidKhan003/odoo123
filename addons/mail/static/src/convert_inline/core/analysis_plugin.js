@@ -1,6 +1,6 @@
 import { Plugin } from "../plugin";
 import { registry } from "@web/core/registry";
-import { ElementIdentity, NodeAnalysis, TextIdentity } from "./node_models";
+import { Analysis, ElementIdentity, NodeAnalysis, TextIdentity } from "./node_models";
 
 export class AnalysisPlugin extends Plugin {
     static id = "analysis";
@@ -28,8 +28,8 @@ export class AnalysisPlugin extends Plugin {
         this.mergeRedundantNodes();
         this.addSyntheticNodeAnalysis();
         if (this.analysisTree) {
-            this.annotateFromChildAnalysis();
-            this.annotateFromParentAnalysis();
+            this.annotateFromChildNodeAnalysis();
+            this.annotateFromParentNodeAnalysis();
         }
     }
 
@@ -93,33 +93,40 @@ export class AnalysisPlugin extends Plugin {
     // -- -- -- a) if 1 child and identity (of the "parent") allows it, mark NodeAnalysis as "absorbing"
     // -- -- -- b) else -> remove absorbing (never absorb multiple references into one NodeAnalysis, because
     // -- -- -- -- that would mean multiple "children" positions, more difficult to handle tree navigation)
-    buildNodeAnalysis(node, parentAnalysis) {
+    buildNodeAnalysis(node, parentNodeAnalysis) {
         const nodeInfo = this.getNodeInfo(node);
         let childNodes, nodeAnalysis;
         if (node.nodeType === Node.TEXT_NODE) {
             const identity = new TextIdentity({ content: node.nodeValue });
-            nodeAnalysis = new NodeAnalysis({ identity, nodeInfo, parent: parentAnalysis });
+            nodeAnalysis = new NodeAnalysis({ identity, nodeInfo, parent: parentNodeAnalysis });
         } else {
-            const { identity, analysis } = this.processElementIdentity(nodeInfo, parentAnalysis);
-            if (parentAnalysis && !identity.canParentMerge) {
-                parentAnalysis.identity.canMerge = false;
+            const { identity, analysis } = this.processElementIdentity(
+                nodeInfo,
+                parentNodeAnalysis
+            );
+            const parentParsingConstraints = parentNodeAnalysis.analysis.parsingConstraints;
+            if (parentNodeAnalysis && !analysis.parsingConstraints.canParentMerge) {
+                parentParsingConstraints.canMerge = false;
             }
-            nodeAnalysis = parentAnalysis;
-            if (parentAnalysis && parentAnalysis.identity.canMerge) {
-                parentAnalysis.identity = identity.merge(parentAnalysis.identity);
-                parentAnalysis.nodeInfos.add(nodeInfo);
-                Object.assign(parentAnalysis.analysis, analysis);
+            nodeAnalysis = parentNodeAnalysis;
+            if (parentNodeAnalysis && parentParsingConstraints.canMerge) {
+                parentNodeAnalysis.nodeInfos.add(nodeInfo);
+                // defaults to keeping the lowest identity as the main identity,
+                // written on top of the parent values.
+                // merge can be overridden to change that behavior.
+                parentNodeAnalysis.identity = identity.merge(parentNodeAnalysis.identity);
+                parentNodeAnalysis.analysis.merge(analysis);
             } else {
                 nodeAnalysis = new NodeAnalysis({
                     identity,
                     nodeInfo,
-                    parent: parentAnalysis,
+                    parent: parentNodeAnalysis,
                     analysis,
                 });
             }
             childNodes = this.processChildNodes(node, this.isAllowedNode);
             if (childNodes.length !== 1) {
-                nodeAnalysis.identity.canMerge = false;
+                nodeAnalysis.analysis.parsingConstraints.canMerge = false;
             }
         }
         for (const childNode of childNodes ?? []) {
@@ -149,7 +156,7 @@ export class AnalysisPlugin extends Plugin {
 
     // TODO EGGMAIL: search and replace all usages of:
     // apply_layout_strategy_overrides
-    processElementIdentity(nodeInfo, parentAnalysis) {
+    processElementIdentity(nodeInfo, parentNodeAnalysis) {
         const { identity, analysis } = this.processThrough(
             "element_identity_processors",
             {
@@ -158,9 +165,11 @@ export class AnalysisPlugin extends Plugin {
                     attributes: this.getAttributes(nodeInfo),
                     style: this.getStyleInfo(nodeInfo),
                 }),
-                analysis: {},
+                analysis: new Analysis({
+                    parsingConstraints: { canParentMerge: true, canMerge: true },
+                }),
             },
-            { nodeInfo, parentAnalysis }
+            { nodeInfo, parentNodeAnalysis }
         );
         if (identity.pluginIds.size === 0) {
             identity.pluginIds.add(AnalysisPlugin.id);
@@ -169,11 +178,11 @@ export class AnalysisPlugin extends Plugin {
         return { identity, analysis };
     }
 
-    annotateFromChildAnalysis() {
+    annotateFromChildNodeAnalysis() {
         return;
     }
 
-    annotateFromParentAnalysis() {
+    annotateFromParentNodeAnalysis() {
         return;
     }
 }

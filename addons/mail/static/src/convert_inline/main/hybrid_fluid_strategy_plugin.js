@@ -44,7 +44,7 @@ export class HybridFluidStrategyPlugin extends Plugin {
         // TODO EGGMAIL: don't necessarily set canParentMerge to false, maybe sometimes
         // we want to allow merge with the current parent, evaluate parentAnalysis
         Object.assign(identity, { canMerge: false, canParentMerge: false });
-        analysis.evaluateSyntheticChildNodes = true;
+        analysis.parsingConstraints.addSyntheticNodeAnalysis = true;
         identity.pluginIds.add(HybridFluidStrategyPlugin.id);
     }
 

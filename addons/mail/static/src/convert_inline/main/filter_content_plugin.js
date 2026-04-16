@@ -3,6 +3,8 @@ import { Plugin } from "../plugin";
 import { registry } from "@web/core/registry";
 import { Rules } from "../core/rules_models";
 import { DIRECTION_VARIANTS } from "../core/utils";
+import { withSequence } from "@html_editor/utils/resource";
+import { DIMENSIONS } from "../hooks";
 
 const BLOCKED_PSEUDO_CLASSES = new Set([
     "active",
@@ -21,15 +23,24 @@ const INDIRECT_CSS_PROPERTY_VALUES = new Set([
     "revert-layer",
 ]);
 const ALLOWED_CSS_DISPLAY_VALUES = new Set(["block", "inline", "inline-block", "none"]);
+const { DESKTOP, MOBILE } = DIMENSIONS;
 
 export class FilterContentPlugin extends Plugin {
     static id = "filterContent";
-    static dependencies = ["measurementSnapshot", "responsiveBlock", "rules", "style", "nodeInfo"];
+    static dependencies = [
+        "math",
+        "measurementSnapshot",
+        "responsiveBlock",
+        "rules",
+        "style",
+        "nodeInfo",
+    ];
     static shared = ["getBodyGlobalStyleInfo", "getBodyTextStyleInfo", "isInvisible"];
     resources = {
         attribute_rules_processors: [
             [this.provideAttributeRules.bind(this), FilterContentPlugin.id],
         ],
+        element_identity_processors: withSequence(1, this.evaluateElementIdentity.bind(this)),
         style_rules_processors: [[this.provideStyleRules.bind(this), FilterContentPlugin.id]],
         is_blocked_rule_selector_predicates: this.blockUserContextSelectors.bind(this),
         should_discard_reference_node_predicates: this.isInvisible.bind(this),
@@ -39,6 +50,31 @@ export class FilterContentPlugin extends Plugin {
         this.bodyTextStyleRules = new Rules();
         this.bodyGlobalStyleRules = new Rules();
         this.provideBodyStyleRules();
+    }
+
+    evaluateElementIdentity({ identity }, { nodeInfo, parentNodeAnalysis }) {
+        const node = nodeInfo.referenceNode;
+        let parentNode;
+        if (
+            !parentNodeAnalysis ||
+            parentNodeAnalysis.nodeInfos.size === 0 ||
+            !this.isBlock(node) ||
+            !this.isBlock((parentNode = [...parentNodeAnalysis.nodeInfos].at(-1))) ||
+            parentNode.nodeName !== "DIV"
+        ) {
+            identity.canParentMerge = false;
+            return;
+        }
+        const mobileParentBlock = this.getLayoutBlock(parentNode, MOBILE);
+        const mobileBlock = this.getLayoutBlock(node, MOBILE);
+        const desktopParentBlock = this.getLayoutBlock(parentNode, DESKTOP);
+        const desktopBlock = this.getLayoutBlock(node, DESKTOP);
+        if (
+            !this.areRectEqual(mobileParentBlock.rect, mobileBlock.rect) ||
+            !this.areRectEqual(desktopParentBlock.rect, desktopBlock.rect)
+        ) {
+            identity.canParentMerge = false;
+        }
     }
 
     provideBodyStyleRules() {
