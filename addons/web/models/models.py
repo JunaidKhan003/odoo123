@@ -134,8 +134,17 @@ class Base(models.AbstractModel):
 
     @api.model
     @api.readonly
-    def web_search_read(self, domain, specification, offset=0, limit=None, order=None, count_limit=None):
-        records = self.search_fetch(domain, specification.keys(), offset=offset, limit=limit, order=order)
+    def web_search_read(
+        self,
+        domain: DomainType,
+        specification: dict[str, dict],
+        offset: int = 0,
+        limit: int | None = None,
+        order: str | None = None,
+        count_limit: int | None = None
+    ) -> dict[str, int | list[dict]]:
+        # HERE: ADD DOCSTRING
+        records = self.search_fetch(domain, list(specification), offset=offset, limit=limit, order=order)
         values_records = records.web_read(specification)
         return self._format_web_search_read_results(domain, values_records, offset, limit, count_limit)
 
@@ -165,7 +174,8 @@ class Base(models.AbstractModel):
             'records': records,
         }
 
-    def web_save(self, vals, specification: dict[str, dict], next_id=None) -> list[dict]:
+    def web_save(self, vals: ValuesType, specification: dict[str, dict], next_id=None) -> list[dict]:
+        # HERE: ADD DOCSTRING
         if self:
             self.write(vals)
         else:
@@ -175,6 +185,7 @@ class Base(models.AbstractModel):
         return self.with_context(bin_size=True).web_read(specification)
 
     def web_save_multi(self, vals_list: list[dict], specification: dict[str, dict]) -> list[dict]:
+        # HERE: ADD DOCSTRING
         if len(self) != len(vals_list):
             raise ValueError("Each record must have a corresponding vals entry.")
 
