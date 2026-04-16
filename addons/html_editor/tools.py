@@ -186,7 +186,7 @@ def get_video_thumbnail(video_url):
     return None
 
 
-diverging_history_regex = 'data-last-history-commits="([0-9,]+)"'
+diverging_history_regex = 'data-last-history-(?:commits|steps)="([0-9,]+)"'
 
 
 # This method must be called in a context that has write access to the record as

@@ -1,3 +1,4 @@
+import { LegacyCompatibilityPlugin } from "./core/legacy_compatibility_plugin";
 import { BaseContainerPlugin } from "./core/base_container_plugin";
 import { ClipboardPlugin } from "./core/clipboard_plugin";
 import { CommentPlugin } from "./core/comment_plugin";
@@ -83,6 +84,7 @@ import { DomReferenceMapPlugin } from "./core/dom_reference_map_plugin";
 import { DomMutationPlugin } from "./core/dom_mutation_plugin";
 
 export const CORE_PLUGINS = [
+    LegacyCompatibilityPlugin,
     BaseContainerPlugin,
     ClipboardPlugin,
     CommentPlugin,
