@@ -110,7 +110,6 @@ const OBSERVER_OPTIONS = {
 
 /**
  * @typedef { Object } DomMutationShared
- * @property { DomMutationPlugin['stage'] } stage
  * @property { DomMutationPlugin['ignore'] } ignore
  * @property { DomMutationPlugin['hasStagedMutations'] } hasStagedMutations
  * @property { DomMutationPlugin['stageCustomMutation'] } stageCustomMutation
@@ -124,8 +123,8 @@ const OBSERVER_OPTIONS = {
  *  ) => arg)[] } attribute_change_processors
  * @typedef {((node: Node, attributeName: string, attributeValue: string) => boolean)[]} set_attribute_overrides
  * @typedef { ((root: HTMLElement) => void)[] } on_content_updated_handlers
- * @typedef { ((record: SerializedMutation[]) => void)[] } on_attribute_changed_handlers
- * @typedef { ((record: SerializedMutation[], currentOperation: EditorCommitType) => void)[] } on_new_records_handled_handlers
+ * @typedef { ((records: SerializedMutation[]) => void)[] } on_attribute_changed_handlers
+ * @typedef { ((records: SerializedMutation[], isRevision: boolean) => void)[] } on_new_records_handled_handlers
  * @typedef { ((node: Node, childTreesToSerialize: Tree[]) => Tree[])[] } serializable_descendants_processors
  * @typedef { ((isRevision: boolean) => void)[] } on_normalized_pending_mutations_handlers
  * @typedef { ((records: NativeMutation[]) => void)[] } on_will_filter_mutation_record_handlers
@@ -134,9 +133,8 @@ const OBSERVER_OPTIONS = {
  */
 export class DomMutationPlugin extends Plugin {
     static id = "domMutation";
-    static dependencies = ["domReference", "sanitize"];
+    static dependencies = ["domReference"];
     static shared = [
-        "stage",
         "ignore",
         "hasStagedMutations",
         "stageCustomMutation",
@@ -156,16 +154,16 @@ export class DomMutationPlugin extends Plugin {
             this.mutations = [];
         },
 
-        // External
-        on_history_will_apply_external_handlers: () => {
-            /** Applying external changes to the history (resetting from commits
-            or adding an external commit) shouldn't produce new mutations or
+        // Remote
+        on_history_will_apply_remote_handlers: () => {
+            /** Applying remote changes to the history (resetting from commits
+            or adding a remote commit) shouldn't produce new mutations or
             affect the `oldValue` state. We will restore the observer
-            afterwards, via { @see on_history_applied_external_handlers }. */
+            afterwards, via { @see on_history_applied_remote_handlers }. */
             this.disconnect();
         },
-        on_history_applied_external_handlers: () => {
-            /** @see on_history_will_apply_external_handlers */
+        on_history_applied_remote_handlers: () => {
+            /** @see on_history_will_apply_remote_handlers */
             this.observe();
         },
 
@@ -440,8 +438,9 @@ export class DomMutationPlugin extends Plugin {
     stageCustomMutation({ apply, revert }) {
         const customMutation = {
             type: "custom",
-            // Note AGE: this definitely fails in collaborative since it's not
-            // serializable. Do we need it in collaborative?
+            // TODO: this definitely fails in collaborative since it's not
+            // serializable. If we ever use it in a context that uses
+            // collaboration, we'll need to adapt it.
             apply: () => {
                 apply();
                 this.stageCustomMutation({ apply, revert });

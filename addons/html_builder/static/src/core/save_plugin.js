@@ -153,10 +153,11 @@ export class SavePlugin extends Plugin {
             if (record.type === "attributes" && record.attributeName === "contenteditable") {
                 continue;
             }
-            let targetEl = this.dependencies.domReference.getNodeById(
-                ((record.type === "add" || record.type === "remove") && record.parentNodeId) ||
-                    record.nodeId
-            );
+            let targetId = record.nodeId;
+            if (["add", "remove"].includes(record.type) && record.parentNodeId) {
+                targetId = record.parentNodeId;
+            }
+            let targetEl = this.dependencies.domReference.getNodeById(targetId);
             if (!targetEl.isConnected) {
                 continue;
             }

@@ -16,9 +16,17 @@ import { descendants } from "@html_editor/utils/dom_traversal";
  * @property { SerializedNode[] } children
  * @property { Record<string, string> } attributes
  */
+
 /**
+ * @typedef { Object } DomReferenceShared
+ * @property { DomReferencePlugin['reset'] } reset
+ * @property { DomReferencePlugin['hasNode'] } hasNode
+ * @property { DomReferencePlugin['setNodeId'] } setNodeId
+ * @property { DomReferencePlugin['set'] } set
  * @property { DomReferencePlugin['getNodeById'] } getNodeById
  * @property { DomReferencePlugin['getNodeId'] } getNodeId
+ * @property { DomReferencePlugin['serializeTree'] } serializeTree
+ * @property { DomReferencePlugin['unserializeNode'] } unserializeNode
  */
 export class DomReferencePlugin extends Plugin {
     static id = "domReference";
