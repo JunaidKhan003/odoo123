@@ -1,5 +1,4 @@
 import { Plugin } from "@html_editor/plugin";
-import { NodeMap } from "@html_editor/utils/dom_info";
 import { descendants } from "@html_editor/utils/dom_traversal";
 
 /**
@@ -43,7 +42,11 @@ export class DomReferencePlugin extends Plugin {
     }
 
     reset() {
-        this.nodeMap = new NodeMap();
+        // Private properties enclosed in the constructor
+        /** @type {Map<string, Node>} */
+        this.idToNodeMap = new Map();
+        /** @type {Map<Node, string>} */
+        this.nodeToIdMap = new Map();
         this.setNodeId(this.editable);
     }
 
@@ -52,7 +55,7 @@ export class DomReferencePlugin extends Plugin {
      * @returns { boolean }
      */
     hasNode(node) {
-        return this.nodeMap.hasNode(node);
+        return this.nodeToIdMap.has(node);
     }
 
     /**
@@ -80,7 +83,17 @@ export class DomReferencePlugin extends Plugin {
      * @param { Node } node
      */
     set(id, node) {
-        this.nodeMap.set(id, node);
+        if (!id || !node) {
+            throw new Error("Id and Node cannot be nullish");
+        }
+        // Remove old mappings
+        const oldNode = this.idToNodeMap.get(id);
+        this.nodeToIdMap.delete(oldNode);
+        const oldId = this.nodeToIdMap.get(node);
+        this.idToNodeMap.delete(oldId);
+        // Set new mappings
+        this.idToNodeMap.set(id, node);
+        this.nodeToIdMap.set(node, id);
     }
 
     /**
@@ -88,7 +101,7 @@ export class DomReferencePlugin extends Plugin {
      * @returns { Node | undefined }
      */
     getNodeById(id) {
-        return this.nodeMap.getNode(id);
+        return this.idToNodeMap.get(id);
     }
 
     /**
@@ -96,7 +109,7 @@ export class DomReferencePlugin extends Plugin {
      * @returns {NodeId}
      */
     getNodeId(node) {
-        return this.nodeMap.getId(node);
+        return this.nodeToIdMap.get(node);
     }
 
     /**
@@ -136,10 +149,9 @@ export class DomReferencePlugin extends Plugin {
      * Unserialize a node and its children.
      *
      * @param { SerializedNode } node
-     * @param { NodeMap } [nodeMap = this.nodeMap]
      * @returns { Node | null }
      */
-    unserializeNode(node, nodeMap = this.nodeMap) {
+    unserializeNode(node) {
         /** @type { Map<Node, string> } */
         const newNodesMap = new Map();
         /**
@@ -149,7 +161,7 @@ export class DomReferencePlugin extends Plugin {
          * @returns { Node | null }
          */
         const unserialize = (serializedNode) => {
-            let node = nodeMap.getNode(serializedNode.nodeId);
+            let node = this.getNodeById(serializedNode.nodeId);
             if (!node) {
                 if (serializedNode.nodeType === Node.TEXT_NODE) {
                     node = this.document.createTextNode(serializedNode.textValue);
@@ -168,7 +180,7 @@ export class DomReferencePlugin extends Plugin {
             return node;
         };
 
-        let unserializedNode = unserialize(node, nodeMap);
+        let unserializedNode = unserialize(node);
         if (unserializedNode) {
             let parent = unserializedNode.parentElement;
             const hasParent = !!parent;
@@ -183,10 +195,10 @@ export class DomReferencePlugin extends Plugin {
                 // removed nodes will still be accessible through the
                 // nodeMap and could lead to security issues.
                 for (const node of [unserializedNode, ...descendants(unserializedNode)]) {
-                    if (!this.nodeMap.hasNode(node)) {
+                    if (!this.hasNode(node)) {
                         const id = newNodesMap.get(node);
                         if (id) {
-                            this.nodeMap.set(id, node);
+                            this.set(id, node);
                         }
                     }
                 }
