@@ -83,7 +83,7 @@ export const setupMultiEditor = async (spec) => {
                 collaboration: { peerId },
                 resources: {
                     ...spec.resources,
-                    on_collaboration_commit_added_handlers: (commit) => {
+                    on_committed_to_history_handlers: (commit) => {
                         peerInfo.commits.push(commit);
                     },
                     on_history_missing_parent_commit_handlers: (params) => {

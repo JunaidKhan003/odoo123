@@ -36,7 +36,6 @@ export class CollaborationPlugin extends Plugin {
         /** Handlers */
         on_history_cleaned_handlers: this.onHistoryClean.bind(this),
         on_history_reset_handlers: this.onHistoryReset.bind(this),
-        on_committed_to_history_handlers: (commit) => this.onHistoryCommitted(commit),
 
         /** Overrides */
         set_attribute_overrides: this.setAttribute.bind(this),
@@ -293,13 +292,5 @@ export class CollaborationPlugin extends Plugin {
             this.snapshots = [snapshot, this.snapshots[0]];
             return snapshot;
         }
-    }
-
-    /**
-     * @param { EditorCommit } commit
-     */
-    onHistoryCommitted(commit) {
-        commit.data.peerId = this.peerId;
-        this.trigger("on_collaboration_commit_added_handlers", commit);
     }
 }
