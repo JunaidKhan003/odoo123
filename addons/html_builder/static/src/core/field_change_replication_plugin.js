@@ -8,12 +8,12 @@ import { withSequence } from "@html_editor/utils/resource";
 
 export class FieldChangeReplicationPlugin extends Plugin {
     static id = "fieldChangeReplication";
-    static dependencies = ["dom", "domReference"];
+    static dependencies = ["dom", "domReferenceMap"];
 
     /** @type {import("plugins").BuilderResources} */
     resources = {
         on_new_records_handled_handlers: this.handleMutations.bind(this),
-        on_normalized_pending_mutations_handlers: withSequence(
+        on_pending_mutations_normalized_handlers: withSequence(
             9000,
             this.onNormalizedPendingMutations.bind(this)
         ),
@@ -31,7 +31,7 @@ export class FieldChangeReplicationPlugin extends Plugin {
             .filter((r) => !(r.type === "attributes" && r.attributeName.startsWith("data-oe-t")))
             .map((r) =>
                 closestElement(
-                    this.dependencies.domReference.getNodeById(r.nodeId),
+                    this.dependencies.domReferenceMap.getNodeById(r.nodeId),
                     "[data-oe-model], [data-oe-translation-source-sha]"
                 )
             )
@@ -42,12 +42,12 @@ export class FieldChangeReplicationPlugin extends Plugin {
     }
 
     /**
-     * @param { boolean } isRevision
+     * @param { boolean } hasRelatedCommit
      */
-    onNormalizedPendingMutations(isRevision) {
+    onNormalizedPendingMutations(hasRelatedCommit) {
         const fields = this.fieldsToReplicate;
         this.fieldsToReplicate = new Set();
-        if (isRevision) {
+        if (hasRelatedCommit) {
             return;
         }
         const touchedEls = new Set();

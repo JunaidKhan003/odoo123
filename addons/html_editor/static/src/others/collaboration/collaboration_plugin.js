@@ -9,7 +9,7 @@ const HISTORY_SNAPSHOT_BUFFER_TIME = 1000 * 10;
  * @typedef { Object } CollaborationPluginConfig
  * @property { string } peerId
  *
- * @typedef { import("@html_editor/core/history_plugin").EditorCommit } EditorCommit
+ * @typedef { import("@html_editor/core/history_plugin").HistoryCommit } HistoryCommit
  */
 
 /**
@@ -23,7 +23,7 @@ const HISTORY_SNAPSHOT_BUFFER_TIME = 1000 * 10;
  */
 
 /**
- * @typedef {(() => void)[]} on_remote_history_commits_inserted_handlers
+ * @typedef {(() => void)[]} on_remote_history_commits_applied_handlers
  */
 
 export class CollaborationPlugin extends Plugin {
@@ -31,12 +31,12 @@ export class CollaborationPlugin extends Plugin {
     static dependencies = ["history", "domMutation", "selection", "sanitize"];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        history_data_keys: ["peerId"],
+        history_commit_data_properties: ["peerId"],
 
         /** Handlers */
         on_history_cleaned_handlers: this.onHistoryClean.bind(this),
         on_history_reset_handlers: this.onHistoryReset.bind(this),
-        on_history_committed_handlers: (commit) => this.onHistoryCommitted(commit),
+        on_committed_to_history_handlers: (commit) => this.onHistoryCommitted(commit),
 
         /** Overrides */
         set_attribute_overrides: this.setAttribute.bind(this),
@@ -125,7 +125,7 @@ export class CollaborationPlugin extends Plugin {
     /**
      * Insert remote commits coming from the collaboration into the history.
      *
-     * @param { EditorCommit[] } newCommits Remote commits to be inserted
+     * @param { HistoryCommit[] } newCommits Remote commits to be inserted
      */
     insertRemoteHistoryCommits(newCommits) {
         let commitIndex = 0;
@@ -138,18 +138,18 @@ export class CollaborationPlugin extends Plugin {
             const commits = this.dependencies.history.getCommits();
             // todo: add a test that no 2 on_history_missing_parent_commit_handlers
             // are called in same stack.
-            const insertIndex = this.getInsertCommitIndex(commits, newCommit);
-            if (typeof insertIndex === "undefined") {
+            const commitInsertionIndex = this.getCommitInsertionIndex(commits, newCommit);
+            if (typeof commitInsertionIndex === "undefined") {
                 continue;
             }
-            this.dependencies.history.insertRemoteCommit(newCommit, insertIndex);
+            this.dependencies.history.insertRemoteCommit(newCommit, commitInsertionIndex);
             commitIndex++;
         }
         if (selectionData.documentSelectionIsInEditable) {
             this.dependencies.selection.rectifySelection(selectionData.editableSelection);
         }
 
-        this.trigger("on_remote_history_commits_inserted_handlers");
+        this.trigger("on_remote_history_commits_applied_handlers");
 
         // todo: ensure that if the selection was not in the editable before the
         // reset, it remains where it was after applying the snapshot.
@@ -160,10 +160,10 @@ export class CollaborationPlugin extends Plugin {
     }
 
     /**
-     * @param { EditorCommit[] } commits
-     * @param { EditorCommit } newCommit
+     * @param { HistoryCommit[] } commits
+     * @param { HistoryCommit } newCommit
      */
-    getInsertCommitIndex(commits, newCommit) {
+    getCommitInsertionIndex(commits, newCommit) {
         let index = commits.length - 1;
         while (index >= 0 && commits[index].id !== newCommit.data.previousCommitId) {
             // Skip commits that are already in the list.

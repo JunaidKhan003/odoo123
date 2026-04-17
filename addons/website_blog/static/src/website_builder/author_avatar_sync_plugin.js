@@ -3,7 +3,7 @@ import { Plugin } from "@html_editor/plugin";
 
 export class AuthorAvatarSyncPlugin extends Plugin {
     static id = "authorAvatarSync";
-    static dependencies = ["domReference"];
+    static dependencies = ["domReferenceMap"];
     /** @type {import("plugins").WebsiteResources} */
     resources = {
         /**
@@ -12,14 +12,14 @@ export class AuthorAvatarSyncPlugin extends Plugin {
         on_new_records_handled_handlers: (records) => {
             records
                 .filter((r) => r.type === "attributes" && r.attributeName === "data-oe-many2one-id")
-                .map((r) => ({...r, target: this.dependencies.domReference.getNodeById(r.nodeId)}))
+                .map((r) => ({...r, target: this.dependencies.domReferenceMap.getNodeById(r.nodeId)}))
                 .filter((r) => r.target.dataset.oeField === "author_id")
                 .forEach((r) => this.authorToUpdate.set(r.target.dataset.oeId, r.value));
         },
-        on_normalized_pending_mutations_handlers: (isRevision) => {
+        on_pending_mutations_normalized_handlers: (hasRelatedCommit) => {
             const toUpdate = this.authorToUpdate;
             this.authorToUpdate = new Map();
-            if (isRevision) {
+            if (hasRelatedCommit) {
                 return;
             }
             for (const [oeId, id] of toUpdate.entries()) {

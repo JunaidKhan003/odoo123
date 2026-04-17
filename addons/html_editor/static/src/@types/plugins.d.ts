@@ -10,9 +10,9 @@ declare module "plugins" {
     import { DialogShared } from "@html_editor/core/dialog_plugin";
     import { DomMutationShared } from "@html_editor/core/dom_mutation_plugin";
     import { on_inserted_handlers, before_insert_processors, on_will_set_tag_handlers, DomShared, node_to_insert_processors, system_attributes, system_classes, system_style_properties, are_inlines_allowed_at_root_predicates } from "@html_editor/core/dom_plugin";
-    import { DomReferenceShared } from "@html_editor/core/dom_reference_plugin";
+    import { DomReferenceMapShared } from "@html_editor/core/dom_reference_map_plugin";
     import { is_format_class_predicates, format_selection_overrides, FormatShared, has_format_predicates, on_all_formats_removed_handlers } from "@html_editor/core/format_plugin";
-    import { on_attribute_changed_handlers, attribute_change_processors, on_will_filter_mutation_record_handlers, on_content_updated_handlers, on_remote_history_commit_inserted_handlers, on_new_records_handled_handlers, on_history_cleaned_handlers, on_history_reset_from_commits_handlers, on_history_reset_handlers, editor_commit_processors, HistoryShared, on_redone_handlers, on_undone_handlers, on_savepoint_restored_handlers, is_mutation_savable_predicates, is_classlist_mutation_savable_predicates, serializable_descendants_processors, set_attribute_overrides, on_commit_added_handlers, is_commit_reversible_predicates } from "@html_editor/core/history_plugin";
+    import { on_attribute_changed_handlers, attribute_change_processors, on_will_filter_mutation_record_handlers, on_content_updated_handlers, on_new_records_handled_handlers, on_history_cleaned_handlers, on_history_reset_from_commits_handlers, on_history_reset_handlers, history_commit_processors, HistoryShared, on_redone_handlers, on_undone_handlers, on_savepoint_restored_handlers, is_mutation_savable_predicates, is_classlist_mutation_savable_predicates, serializable_descendants_processors, set_attribute_overrides, on_commit_added_handlers, is_commit_reversible_predicates } from "@html_editor/core/history_plugin";
     import { on_beforeinput_handlers, on_input_handlers } from "@html_editor/core/input_plugin";
     import { on_will_break_line_handlers, insert_line_break_element_overrides, LineBreakShared } from "@html_editor/core/line_break_plugin";
     import { OverlayShared } from "@html_editor/core/overlay_plugin";
@@ -52,7 +52,7 @@ declare module "plugins" {
     import { toolbar_groups, toolbar_items, toolbar_namespaces, ToolbarShared } from "@html_editor/main/toolbar/toolbar_plugin";
 
     import { CollaborationOdooShared } from "@html_editor/others/collaboration/collaboration_odoo_plugin";
-    import { CollaborationShared, on_remote_history_commits_inserted_handlers } from "@html_editor/others/collaboration/collaboration_plugin";
+    import { CollaborationShared, on_remote_history_commits_applied_handlers } from "@html_editor/others/collaboration/collaboration_plugin";
     import { DynamicPlaceholderShared } from "@html_editor/others/dynamic_placeholder_plugin";
     import { EmbeddedComponentShared, on_will_mount_component_handlers, on_component_mounted_handlers } from "@html_editor/others/embedded_component_plugin";
 
@@ -74,7 +74,7 @@ declare module "plugins" {
         delete: DeleteShared;
         dialog: DialogShared;
         dom: DomShared;
-        domReference: DomReferenceShared;
+        domReferenceMap: DomReferenceMapShared;
         domMutation: DomMutationShared;
         format: FormatShared;
         history: HistoryShared;
@@ -155,8 +155,7 @@ declare module "plugins" {
         on_new_records_handled_handlers: on_new_records_handled_handlers;
         on_pasted_handlers: on_pasted_handlers;
         on_redone_handlers: on_redone_handlers;
-        on_remote_history_commit_inserted_handlers: on_remote_history_commit_inserted_handlers;
-        on_remote_history_commits_inserted_handlers: on_remote_history_commits_inserted_handlers;
+        on_remote_history_commits_applied_handlers: on_remote_history_commits_applied_handlers;
         on_savepoint_restored_handlers: on_savepoint_restored_handlers;
         on_selection_leave_handlers: on_selection_leave_handlers;
         on_selectionchange_handlers: on_selectionchange_handlers;
@@ -230,7 +229,7 @@ declare module "plugins" {
         clipboard_content_processors: clipboard_content_processors;
         clipboard_text_processors: clipboard_text_processors;
         deselect_custom_selected_nodes_processors: deselect_custom_selected_nodes_processors;
-        editor_commit_processors: editor_commit_processors;
+        history_commit_processors: history_commit_processors;
         node_to_insert_processors: node_to_insert_processors;
         normalize_processors: normalize_processors;
         serializable_descendants_processors: serializable_descendants_processors;

@@ -18,7 +18,7 @@ import {
 } from "./_helpers/user_actions";
 import { execCommand } from "./_helpers/userCommands";
 import { nodeToTree } from "@html_editor/utils/dom_info";
-import { EDITOR_COMMIT_TYPES } from "@html_editor/core/history_plugin";
+import { HISTORY_COMMIT_TYPES } from "@html_editor/core/history_plugin";
 
 describe("reset", () => {
     test("should not add mutations in the current commit from the normalization when calling reset", async () => {
@@ -294,8 +294,8 @@ describe("selection", () => {
         await tick();
         await pointerUp(pElement);
         await tick();
-        const domReferencePlugin = plugins.get("domReference");
-        const nodeId = domReferencePlugin.getNodeId(pElement.firstChild);
+        const domReferenceMapPlugin = plugins.get("domReferenceMap");
+        const nodeId = domReferenceMapPlugin.getNodeId(pElement.firstChild);
         const selectionPlugin = plugins.get("selection");
         expect(selectionPlugin.currentData.selection).toEqual({
             anchorNodeId: nodeId,
@@ -463,7 +463,7 @@ describe("makeSavePoint", () => {
         expect(commits.length).toBe(3);
         expect(commits.at(-2)).toBe(zCommit);
         expect(historyPlugin.discardedCommits.has(zCommit.id)).toBe(true);
-        expect(commits.at(-1).type).toBe(EDITOR_COMMIT_TYPES.RESTORE);
+        expect(commits.at(-1).type).toBe(HISTORY_COMMIT_TYPES.RESTORE);
         undo(editor);
         expect(getContent(el)).toBe(`<p>[]c</p>`);
         redo(editor);
@@ -920,9 +920,9 @@ describe("unobserved mutations", () => {
             test("should add class 'x' to match oldValue's state", async () => {
                 const { editor, plugins } = await setupEditor(`<p>test</p>`);
                 const domMutationPlugin = plugins.get("domMutation");
-                const domReferencePlugin = plugins.get("domReference");
+                const domReferenceMapPlugin = plugins.get("domReferenceMap");
                 const p = editor.editable.querySelector("p");
-                domReferencePlugin.set("testNodeId", p);
+                domReferenceMapPlugin.set("testNodeId", p);
                 const mutations = [
                     {
                         type: "classList",
@@ -938,9 +938,9 @@ describe("unobserved mutations", () => {
             test("should not add class 'x' as state alread matches oldValue", async () => {
                 const { editor, plugins } = await setupEditor(`<p>test</p>`);
                 const domMutationPlugin = plugins.get("domMutation");
-                const domReferencePlugin = plugins.get("domReference");
+                const domReferenceMapPlugin = plugins.get("domReferenceMap");
                 const p = editor.editable.querySelector("p");
-                domReferencePlugin.set("testNodeId", p);
+                domReferenceMapPlugin.set("testNodeId", p);
                 const mutations = [
                     {
                         type: "classList",
@@ -956,9 +956,9 @@ describe("unobserved mutations", () => {
             test("should not add class 'x' as state alread matches first mutation's oldValue", async () => {
                 const { editor, plugins } = await setupEditor(`<p>test</p>`);
                 const domMutationPlugin = plugins.get("domMutation");
-                const domReferencePlugin = plugins.get("domReference");
+                const domReferenceMapPlugin = plugins.get("domReferenceMap");
                 const p = editor.editable.querySelector("p");
-                domReferencePlugin.set("testNodeId", p);
+                domReferenceMapPlugin.set("testNodeId", p);
                 const mutations = [
                     {
                         type: "classList",
@@ -1114,8 +1114,8 @@ describe("unobserved mutations", () => {
             const snapshotCommit = editor.shared.history.createSnapshotCommit();
             expect(snapshotCommit.data.mutations.length).toBe(1);
             const childNodeId = snapshotCommit.data.mutations[0].nodeId;
-            const domReferencePlugin = plugins.get("domReference");
-            expect(domReferencePlugin.getNodeById(childNodeId)).toBe(p1);
+            const domReferenceMapPlugin = plugins.get("domReferenceMap");
+            expect(domReferenceMapPlugin.getNodeById(childNodeId)).toBe(p1);
         });
         test("unobserved nodes should be ignored in snapshot commit (2)", async () => {
             const { editor } = await setupEditor(`<p>test</p>`);
@@ -1155,8 +1155,8 @@ describe("serialization", () => {
 
         const domMutationPlugin = plugins.get("domMutation");
         const mutations = domMutationPlugin.mutations;
-        const domReferencePlugin = plugins.get("domReference");
-        const idToNode = (id) => domReferencePlugin.getNodeById(id);
+        const domReferenceMapPlugin = plugins.get("domReferenceMap");
+        const idToNode = (id) => domReferenceMapPlugin.getNodeById(id);
 
         expect(mutations.length).toBe(3);
 
@@ -1197,9 +1197,9 @@ describe("serialization", () => {
         await microTick();
 
         const domMutationPlugin = plugins.get("domMutation");
-        const domReferencePlugin = plugins.get("domReference");
+        const domReferenceMapPlugin = plugins.get("domReferenceMap");
         const mutations = domMutationPlugin.mutations;
-        const idToNode = (id) => domReferencePlugin.getNodeById(id);
+        const idToNode = (id) => domReferenceMapPlugin.getNodeById(id);
 
         expect(mutations.length).toBe(5);
 
@@ -1234,13 +1234,13 @@ describe("serialization", () => {
 
     test("unserialization of text node should not duplicate an existing one", async () => {
         const { el, editor, plugins } = await setupEditor(`<p><br></p>`);
-        const domReferencePlugin = plugins.get("domReference");
+        const domReferenceMapPlugin = plugins.get("domReferenceMap");
         const p = el.querySelector("p");
         const textNode = editor.document.createTextNode("test");
         p.prepend(textNode);
         editor.shared.history.commit();
-        const serializedNode = domReferencePlugin.serializeTree(nodeToTree(textNode));
-        const unserializedTextNode = domReferencePlugin.unserializeNode(serializedNode);
+        const serializedNode = domReferenceMapPlugin.serializeTree(nodeToTree(textNode));
+        const unserializedTextNode = domReferenceMapPlugin.unserializeNode(serializedNode);
         expect(unserializedTextNode).toBe(textNode);
     });
 });

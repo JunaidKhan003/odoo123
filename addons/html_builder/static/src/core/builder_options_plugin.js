@@ -14,7 +14,7 @@ import { ShadowOption } from "@html_builder/plugins/shadow_option";
 import { registry } from "@web/core/registry";
 import { renderToElement } from "@web/core/utils/render";
 import { omit } from "@web/core/utils/objects";
-import { EDITOR_COMMIT_TYPES } from "@html_editor/core/history_plugin";
+import { HISTORY_COMMIT_TYPES } from "@html_editor/core/history_plugin";
 
 /** @typedef {import("@html_builder/core/base_option_component").BaseOptionComponent} BaseOptionComponent */
 /** @typedef {import("@odoo/owl").Component} Component */
@@ -148,15 +148,15 @@ export class BuilderOptionsPlugin extends Plugin {
     ];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        history_data_keys: ["currentTarget", "nextTarget"],
-        on_current_history_data_reset_handlers: () => {
+        history_commit_data_properties: ["currentTarget", "nextTarget"],
+        on_staged_history_data_reset_handlers: () => {
             this.targetState = {};
         },
-        on_history_committed_handlers: this.onHistoryCommitted.bind(this),
+        on_committed_to_history_handlers: this.onHistoryCommitted.bind(this),
         on_undone_handlers: (revertedCommit) =>
-            this.restoreContainers(revertedCommit, EDITOR_COMMIT_TYPES.UNDO),
+            this.restoreContainers(revertedCommit, HISTORY_COMMIT_TYPES.UNDO),
         on_redone_handlers: (revertedCommit) =>
-            this.restoreContainers(revertedCommit, EDITOR_COMMIT_TYPES.REDO),
+            this.restoreContainers(revertedCommit, HISTORY_COMMIT_TYPES.REDO),
         clean_for_save_processors: this.cleanForSave.bind(this),
         reload_context_processors: (context, el) => {
             if (el) {
@@ -336,15 +336,17 @@ export class BuilderOptionsPlugin extends Plugin {
     }
 
     processCommitData(data) {
-        const origin = data.origin;
-        if (!origin) {
+        const relatedCommit = data.relatedCommit;
+        if (!relatedCommit) {
             // Store the current target in the current commit.
             this.targetState.current = this.target;
         }
         return {
             ...data,
-            currentTarget: origin ? origin.data.currentTarget : this.targetState.current,
-            nextTarget: origin ? origin.data.nextTarget : this.targetState.next,
+            currentTarget: relatedCommit
+                ? relatedCommit.data.currentTarget
+                : this.targetState.current,
+            nextTarget: relatedCommit ? relatedCommit.data.nextTarget : this.targetState.next,
         };
     }
 
@@ -541,7 +543,7 @@ export class BuilderOptionsPlugin extends Plugin {
     }
 
     onHistoryCommitted(commit) {
-        if (commit.type === EDITOR_COMMIT_TYPES.UNDO) {
+        if (commit.type === HISTORY_COMMIT_TYPES.UNDO) {
             if ("currentTarget" in commit.data) {
                 this.targetState.current = commit.data.currentTarget;
             }
@@ -565,7 +567,7 @@ export class BuilderOptionsPlugin extends Plugin {
      * Restores the containers of the target stored in the reverted commit.
      *
      * @param {Object} revertedCommit the commit
-     * @param { Extract<import("@html_editor/core/history_plugin").EditorCommitType, "undo" | "redo"> } mode
+     * @param { Extract<import("@html_editor/core/history_plugin").HistoryCommitType, "undo" | "redo"> } mode
      */
     restoreContainers(revertedCommit, mode) {
         if (revertedCommit && revertedCommit.data.currentTarget) {
@@ -573,7 +575,7 @@ export class BuilderOptionsPlugin extends Plugin {
             // If the commit was supposed to activate another target, activate
             // this one instead.
             const nextTarget = revertedCommit.data.nextTarget;
-            if (mode === EDITOR_COMMIT_TYPES.REDO && (nextTarget || nextTarget === false)) {
+            if (mode === HISTORY_COMMIT_TYPES.REDO && (nextTarget || nextTarget === false)) {
                 targetEl = nextTarget;
             }
             if (targetEl) {

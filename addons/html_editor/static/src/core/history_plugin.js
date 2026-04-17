@@ -24,36 +24,35 @@ import { _t } from "@web/core/l10n/translation";
  * @property { HistoryPlugin['makeSavePoint'] } makeSavePoint
  */
 /**
- * @typedef {(() => void)[]} on_history_will_apply_remote_handlers
- * @typedef {(() => void)[]} on_history_applied_remote_handlers
- * @typedef {(() => void)[]} on_remote_history_commit_inserted_handlers
+ * @typedef {(() => void)[]} on_will_restore_history_from_remote_handlers
+ * @typedef {(() => void)[]} on_history_restored_from_remote_handlers
  * @typedef {(() => void)[]} on_history_cleaned_handlers
  * @typedef {((content: string) => void)[]} on_history_reset_handlers
  * @typedef {(() => void)[]} on_history_reset_from_commits_handlers
- * @typedef {((commit: EditorCommit) => void)[]} on_history_committed_handlers
- * @typedef {((commit: EditorCommit, options?: { ensureNewMutations?: boolean, restoreSelection?: boolean }) => void)[]} on_apply_commit_handlers
- * @typedef {((commit: EditorCommit, options?: { ensureNewMutations?: boolean, restoreFocus?: boolean }) => void)[]} on_revert_commit_handlers
- * @typedef {((revertedCommit: EditorCommit<"standard" | "redo"> | undefined) => void)[]} on_undone_handlers
- * @typedef {((revertedCommit: EditorCommit<"undo"> | undefined) => void)[]} on_redone_handlers
- * @typedef {(() => void)[]} on_preview_handlers
+ * @typedef {((commit: HistoryCommit) => void)[]} on_committed_to_history_handlers
+ * @typedef {((commit: HistoryCommit, options?: { ensureNewMutations?: boolean, restoreSelection?: boolean }) => void)[]} on_apply_commit_handlers
+ * @typedef {((commit: HistoryCommit, options?: { ensureNewMutations?: boolean, restoreFocus?: boolean }) => void)[]} on_revert_commit_handlers
+ * @typedef {((revertedCommit: HistoryCommit<"standard" | "redo"> | undefined) => void)[]} on_undone_handlers
+ * @typedef {((revertedCommit: HistoryCommit<"undo"> | undefined) => void)[]} on_redone_handlers
+ * @typedef {(() => void)[]} on_will_preview_handlers
  * @typedef { (() => void)[] } on_restore_save_point_handlers
  * @typedef { (() => void)[] } on_commit_restored_handlers
  * @typedef { (() => void)[] } on_irreversible_commit_applied_handlers
  * @typedef { (() => void)[] } on_history_discard_handlers
- * @typedef { ((stashedData: EditorCommitData<"standard">) => void)[] } on_history_unstashed_handlers
- * @typedef { ((savePoint: EditorCommit<"savePoint">) => void)[] } on_savepoint_restored_handlers
- * @typedef { (() => void)[] } on_current_history_data_reset_handlers
+ * @typedef { ((stashedData: HistoryCommitData<"standard">) => void)[] } on_history_unstashed_handlers
+ * @typedef { ((savePoint: HistoryCommit<"savePoint">) => void)[] } on_savepoint_restored_handlers
+ * @typedef { (() => void)[] } on_staged_history_data_reset_handlers
  *
- * @typedef {((commit: EditorCommit) => boolean | undefined)[]} is_commit_reversible_predicates
- * @typedef {((commit: EditorCommit) => boolean | undefined)[]} has_commit_changes_predicates
+ * @typedef {((commit: HistoryCommit) => boolean | undefined)[]} is_commit_reversible_predicates
+ * @typedef {((commit: HistoryCommit) => boolean | undefined)[]} has_commit_changes_predicates
  *
- * @typedef { ((data: EditorCommitData) => EditorCommitData | undefined)[] } pending_commit_data_processors
- * @typedef {((data: EditorCommitData<"standard">) => EditorCommitData<"standard"> | undefined)[]} snapshot_commit_data_processors
- * @typedef { ((data: EditorCommitData<"savePoint">) => EditorCommitData<"savePoint"> | void)[] } save_point_data_processors
+ * @typedef { ((data: HistoryCommitData) => HistoryCommitData | undefined)[] } pending_commit_data_processors
+ * @typedef {((data: HistoryCommitData<"standard">) => HistoryCommitData<"standard"> | undefined)[]} snapshot_commit_data_processors
+ * @typedef { ((data: HistoryCommitData<"savePoint">) => HistoryCommitData<"savePoint"> | void)[] } save_point_data_processors
  */
 
 export const COMMIT_DEBOUNCE_DELAY = 250;
-export const EDITOR_COMMIT_TYPES = /** @type {const} */ ({
+export const HISTORY_COMMIT_TYPES = /** @type {const} */ ({
     STANDARD: "standard",
     UNDO: "undo",
     REDO: "redo",
@@ -63,7 +62,7 @@ export const EDITOR_COMMIT_TYPES = /** @type {const} */ ({
 
 export class HistoryPlugin extends Plugin {
     static id = "history";
-    static dependencies = ["domReference"];
+    static dependencies = ["domReferenceMap"];
     static shared = [
         // Main public API
         "commit",
@@ -130,7 +129,12 @@ export class HistoryPlugin extends Plugin {
             { hotkey: "control+y", commandId: "historyRedo", global: true },
             { hotkey: "control+shift+z", commandId: "historyRedo", global: true },
         ],
-        history_data_keys: ["authorTimestamp", "commitTimestamp", "batchable", "previousCommitId"],
+        history_commit_data_properties: [
+            "authorTimestamp",
+            "commitTimestamp",
+            "batchable",
+            "previousCommitId",
+        ],
 
         on_editor_started_handlers: () => {
             this.reset(this.config.content);
@@ -144,24 +148,24 @@ export class HistoryPlugin extends Plugin {
         this.addDomListener(this.document, "beforeinput", this.onDocumentBeforeInput.bind(this));
         this.addDomListener(this.document, "input", this.onDocumentInput.bind(this));
         this.clean();
-        /** @type { EditorCommitData<"standard">[] } */
+        /** @type { HistoryCommitData<"standard">[] } */
         this.currentStash = [];
     }
 
     clean() {
-        /** @type { EditorCommit[] } */
+        /** @type { HistoryCommit[] } */
         this.commits = [];
-        /** @type {Set<EditorCommitId>} Commits reverted by undo/redo operations */
+        /** @type {Set<HistoryCommitId>} Commits reverted by undo/redo operations */
         this.revertedCommits = new Set();
-        /** @type {Set<EditorCommitId>} Commits reverted by restoring to a save point */
+        /** @type {Set<HistoryCommitId>} Commits reverted by restoring to a save point */
         this.discardedCommits = new Set();
-        this.resetCurrentData();
+        this.resetStagedData();
         this.trigger("on_history_cleaned_handlers");
     }
 
-    resetCurrentData() {
+    resetStagedData() {
         this.authorTimestamp = Date.now();
-        this.trigger("on_current_history_data_reset_handlers");
+        this.trigger("on_staged_history_data_reset_handlers");
     }
 
     // ===============
@@ -172,8 +176,8 @@ export class HistoryPlugin extends Plugin {
      * Create a commit from data and write it to history.
      *
      * @param { object } params
-     * @param { EditorCommitData<"standard"> } [initialData = {}]
-     * @returns { EditorCommit<"standard"> | false }
+     * @param { HistoryCommitData<"standard"> } [initialData = {}]
+     * @returns { HistoryCommit<"standard"> | false }
      */
     commit(initialData = {}) {
         // Set the type of the commit here. That way, the state of undo and redo
@@ -184,7 +188,7 @@ export class HistoryPlugin extends Plugin {
             ...initialData,
             authorTimestamp: this.authorTimestamp,
         });
-        const commit = new EditorCommit({ data });
+        const commit = new HistoryCommit({ data });
         return this.writeCommit(commit);
     }
 
@@ -197,13 +201,13 @@ export class HistoryPlugin extends Plugin {
     unstash(index = -1) {
         if (this.currentStash.length > index) {
             const stashedData = this.currentStash.splice(index, 1)[0];
-            this.applyCommit(new EditorCommit({ data: stashedData }));
+            this.applyCommit(new HistoryCommit({ data: stashedData }));
             this.trigger("on_history_unstashed_handlers", stashedData);
         }
     }
 
     /**
-     * @returns { EditorCommitData<"standard"> }
+     * @returns { HistoryCommitData<"standard"> }
      */
     discard() {
         const data = this.processCommitData();
@@ -219,20 +223,20 @@ export class HistoryPlugin extends Plugin {
             return;
         }
         this.discard();
-        /** @type { EditorCommit<"standard" | "redo"> | undefined } */
+        /** @type { HistoryCommit<"standard" | "redo"> | undefined } */
         let revertedCommit;
-        for (revertedCommit of this.getNextRevisionCommits(EDITOR_COMMIT_TYPES.UNDO)) {
+        for (revertedCommit of this.getNextRevisionCommits(HISTORY_COMMIT_TYPES.UNDO)) {
             this.revertCommit(revertedCommit, { ensureNewMutations: true });
             this.revertedCommits.add(revertedCommit.id);
-            /** @type { EditorCommitData<"undo"> } */
+            /** @type { HistoryCommitData<"undo"> } */
             const commitData = this.processCommitData({
                 batchable: revertedCommit.data.batchable,
                 commitTimestamp: revertedCommit.data.commitTimestamp,
-                origin: revertedCommit,
+                relatedCommit: revertedCommit,
             });
             this.writeCommit(
-                new EditorCommit({
-                    type: EDITOR_COMMIT_TYPES.UNDO,
+                new HistoryCommit({
+                    type: HISTORY_COMMIT_TYPES.UNDO,
                     data: commitData,
                 })
             );
@@ -245,20 +249,20 @@ export class HistoryPlugin extends Plugin {
      */
     redo() {
         this.discard();
-        /** @type { EditorCommit<"undo"> | undefined } */
+        /** @type { HistoryCommit<"undo"> | undefined } */
         let revertedCommit;
-        for (revertedCommit of this.getNextRevisionCommits(EDITOR_COMMIT_TYPES.REDO)) {
+        for (revertedCommit of this.getNextRevisionCommits(HISTORY_COMMIT_TYPES.REDO)) {
             this.revertCommit(revertedCommit, { ensureNewMutations: true });
             this.revertedCommits.add(revertedCommit.id);
-            /** @type { EditorCommitData<"redo"> } */
+            /** @type { HistoryCommitData<"redo"> } */
             const commitData = this.processCommitData({
                 batchable: revertedCommit.data.batchable,
                 commitTimestamp: revertedCommit.data.commitTimestamp,
-                origin: revertedCommit,
+                relatedCommit: revertedCommit,
             });
             this.writeCommit(
-                new EditorCommit({
-                    type: EDITOR_COMMIT_TYPES.REDO,
+                new HistoryCommit({
+                    type: HISTORY_COMMIT_TYPES.REDO,
                     data: commitData,
                 })
             );
@@ -273,7 +277,7 @@ export class HistoryPlugin extends Plugin {
      * @returns { boolean }
      */
     canUndo() {
-        return this.getNextRevisionIndex(EDITOR_COMMIT_TYPES.UNDO) > 0;
+        return this.getNextRevisionIndex(HISTORY_COMMIT_TYPES.UNDO) > 0;
     }
 
     /**
@@ -283,13 +287,13 @@ export class HistoryPlugin extends Plugin {
      * @returns { boolean }
      */
     canRedo() {
-        return this.getNextRevisionIndex(EDITOR_COMMIT_TYPES.REDO) > 0;
+        return this.getNextRevisionIndex(HISTORY_COMMIT_TYPES.REDO) > 0;
     }
 
     /**
      * Return a copy of the list of commits in history.
      *
-     * @returns { EditorCommit[] }
+     * @returns { HistoryCommit[] }
      */
     getCommits() {
         return [...this.commits];
@@ -311,10 +315,10 @@ export class HistoryPlugin extends Plugin {
     // =======================
 
     /**
-     * @template { WritableEditorCommitType } T
-     * @param { EditorCommit<T> } commit
+     * @template { WritableHistoryCommitType } T
+     * @param { HistoryCommit<T> } commit
      * @param { boolean } [silent = false] if true, skips any outside notification.
-     * @returns { EditorCommit<T> | false }
+     * @returns { HistoryCommit<T> | false }
      */
     writeCommit(commit, silent = false) {
         // Set the timestamp of the commit or keep the timestamp of the commit
@@ -334,10 +338,10 @@ export class HistoryPlugin extends Plugin {
             this.commits.push(commit);
             // @todo @phoenix add this in the linkzws plugin.
             // this._setLinkZws();
-            this.resetCurrentData();
+            this.resetStagedData();
             if (!silent) {
                 // Notify of changes.
-                this.trigger("on_history_committed_handlers", commit);
+                this.trigger("on_committed_to_history_handlers", commit);
                 this.config.onChange?.({ isPreviewing: this.isPreviewing });
             }
             return commit;
@@ -347,14 +351,14 @@ export class HistoryPlugin extends Plugin {
     }
 
     /**
-     * @returns { EditorCommit<"standard"> }
+     * @returns { HistoryCommit<"standard"> }
      */
     createSnapshotCommit() {
-        /** @type { EditorCommitData<"standard"> } */
+        /** @type { HistoryCommitData<"standard"> } */
         const data = this.processThrough("snapshot_commit_data_processors", {
             authorTimestamp: this.authorTimestamp,
         });
-        return new EditorCommit({ id: this.commits.at(-1)?.id, data });
+        return new HistoryCommit({ id: this.commits.at(-1)?.id, data });
     }
 
     // ===========================
@@ -365,7 +369,7 @@ export class HistoryPlugin extends Plugin {
      * Delegate the application of the changes in a given commit to the
      * concerned plugins.
      *
-     * @param { EditorCommit } commit
+     * @param { HistoryCommit } commit
      * @param { Object } [param1 = {}]
      * TODO AGE: get rid of both these options.
      * @param { boolean } [param1.ensureNewMutations = false]
@@ -379,7 +383,7 @@ export class HistoryPlugin extends Plugin {
      * Delegate the reversal of the changes in a given commit to the concerned
      * plugins.
      *
-     * @param { EditorCommit } commit
+     * @param { HistoryCommit } commit
      * @param { Object } [param1 = {}]
      * TODO AGE: get rid of both these options.
      * @param { boolean } [param1.ensureNewMutations = false]
@@ -400,7 +404,7 @@ export class HistoryPlugin extends Plugin {
      * Return the index in the history of the next commit to undo or redo, or -1
      * if none could be found.
      *
-     * @param {Extract<EditorCommitType, "undo" | "redo">} type
+     * @param {Extract<HistoryCommitType, "undo" | "redo">} type
      * @param { number } [fromIndex = this.commits.length] commit index from which to search
      * @returns { number }
      */
@@ -410,20 +414,20 @@ export class HistoryPlugin extends Plugin {
             const commit = this.commits[index];
             if (this.isCommitReversible(commit) && !this.discardedCommits.has(commit.id)) {
                 if (
-                    type === EDITOR_COMMIT_TYPES.REDO &&
-                    commit.type === EDITOR_COMMIT_TYPES.STANDARD
+                    type === HISTORY_COMMIT_TYPES.REDO &&
+                    commit.type === HISTORY_COMMIT_TYPES.STANDARD
                 ) {
                     return -1;
                 } else if (
                     !this.revertedCommits.has(commit.id) &&
                     // Go back to first commit that can be undone.
-                    ((type === EDITOR_COMMIT_TYPES.UNDO &&
-                        [EDITOR_COMMIT_TYPES.STANDARD, EDITOR_COMMIT_TYPES.REDO].includes(
+                    ((type === HISTORY_COMMIT_TYPES.UNDO &&
+                        [HISTORY_COMMIT_TYPES.STANDARD, HISTORY_COMMIT_TYPES.REDO].includes(
                             commit.type
                         )) ||
                         // Look for an "undo" commit that has not yet been redone.
-                        (type === EDITOR_COMMIT_TYPES.REDO &&
-                            commit.type === EDITOR_COMMIT_TYPES.UNDO))
+                        (type === HISTORY_COMMIT_TYPES.REDO &&
+                            commit.type === HISTORY_COMMIT_TYPES.UNDO))
                 ) {
                     return index;
                 }
@@ -437,9 +441,9 @@ export class HistoryPlugin extends Plugin {
     /**
      * Returns the commits to be reverted/redone by a single undo or redo.
      *
-     * @template { Extract<EditorCommitType, "undo" | "redo"> } T
+     * @template { Extract<HistoryCommitType, "undo" | "redo"> } T
      * @param { T } type
-     * @returns { (T extends "undo" ? EditorCommit<"standard" | "redo"> : EditorCommit<"undo">)[] }
+     * @returns { (T extends "undo" ? HistoryCommit<"standard" | "redo"> : HistoryCommit<"undo">)[] }
      */
     getNextRevisionCommits(type) {
         let referenceCommitIndex = this.getNextRevisionIndex(type);
@@ -492,11 +496,11 @@ export class HistoryPlugin extends Plugin {
     /**
      * Insert a commit in the history.
      *
-     * @param { EditorCommit } newCommit
+     * @param { HistoryCommit } newCommit
      * @param { number } index
      */
     insertRemoteCommit(newCommit, index) {
-        this.trigger("on_history_will_apply_remote_handlers");
+        this.trigger("on_will_restore_history_from_remote_handlers");
         // The last commit is an uncommited draft, revert it first.
         this.stash();
         const commitsAfterNewCommit = this.commits.slice(index);
@@ -517,22 +521,21 @@ export class HistoryPlugin extends Plugin {
         // Reapply the uncommitted draft, since this is not an operation that
         // should cancel it.
         this.unstash();
-        this.trigger("on_remote_history_commit_inserted_handlers");
-        this.trigger("on_history_applied_remote_handlers");
+        this.trigger("on_history_restored_from_remote_handlers");
     }
 
     /**
-     * @param { EditorCommit[] } commits
+     * @param { HistoryCommit[] } commits
      */
     resetFromCommits(commits) {
-        this.trigger("on_history_will_apply_remote_handlers");
+        this.trigger("on_will_restore_history_from_remote_handlers");
         this.editable.replaceChildren();
         this.clean();
         commits.forEach(this.applyCommit.bind(this));
         this.commits = commits;
         // todo: to test
         this.trigger("on_history_reset_from_commits_handlers");
-        this.trigger("on_history_applied_remote_handlers");
+        this.trigger("on_history_restored_from_remote_handlers");
         this.trigger("on_history_reset_from_commits_handlers");
     }
 
@@ -540,7 +543,7 @@ export class HistoryPlugin extends Plugin {
      * Give a chance to other plugins to prevent the reversal of the given
      * commit. Return true if it's reversible, false otherwise.
      *
-     * @param { EditorCommit } commit
+     * @param { HistoryCommit } commit
      * @returns { boolean }
      */
     isCommitReversible(commit) {
@@ -557,11 +560,11 @@ export class HistoryPlugin extends Plugin {
      * @returns { Function }
      */
     makeSavePoint() {
-        /** @type { EditorCommit<"savePoint"> } */
-        const savePoint = new EditorCommit({
-            type: EDITOR_COMMIT_TYPES.SAVEPOINT,
+        /** @type { HistoryCommit<"savePoint"> } */
+        const savePoint = new HistoryCommit({
+            type: HISTORY_COMMIT_TYPES.SAVEPOINT,
             data: this.processThrough("save_point_data_processors", {
-                origin: this.commits.at(-1),
+                relatedCommit: this.commits.at(-1),
                 hasBeenRestored: false,
             }),
         });
@@ -570,18 +573,18 @@ export class HistoryPlugin extends Plugin {
                 return;
             }
             this.discard();
-            /** @type { EditorCommit } */
-            const origin = savePoint.data.origin;
-            const isLastCommit = origin === this.commits.at(-1);
-            const index = this.commits.findLastIndex((commit) => commit?.id === origin.id);
+            /** @type { HistoryCommit } */
+            const relatedCommit = savePoint.data.relatedCommit;
+            const isLastCommit = relatedCommit === this.commits.at(-1);
+            const index = this.commits.findLastIndex((commit) => commit?.id === relatedCommit.id);
             const commitsToRestore = this.commits.slice(index === -1 ? 1 : index + 1).reverse();
-            /** @type { EditorCommit[] } */
+            /** @type { HistoryCommit[] } */
             const irreversibleCommits = [];
             for (const commitToRestore of commitsToRestore) {
                 const isReversible = this.isCommitReversible(commitToRestore);
                 // Savepoint restoration is used for previews, so keep focus on the
                 // external UI (for example the color picker) while reverting the
-                // underlying editor commit.
+                // underlying history commit.
                 this.revertCommit(commitToRestore, {
                     ensureNewMutations: true,
                     restoreFocus: false,
@@ -605,10 +608,10 @@ export class HistoryPlugin extends Plugin {
             if (!isLastCommit) {
                 // Register resulting mutations as a new "restore" commit (prevent
                 // undo).
-                /** @type { EditorCommit<"restore"> } */
-                const restoreCommit = new EditorCommit({
-                    type: EDITOR_COMMIT_TYPES.RESTORE,
-                    data: this.processCommitData({ origin }),
+                /** @type { HistoryCommit<"restore"> } */
+                const restoreCommit = new HistoryCommit({
+                    type: HISTORY_COMMIT_TYPES.RESTORE,
+                    data: this.processCommitData({ relatedCommit }),
                 });
                 this.writeCommit(restoreCommit);
             }
@@ -618,9 +621,9 @@ export class HistoryPlugin extends Plugin {
     }
 
     /**
-     * @template { WritableEditorCommitType } [T="standard"]
-     * @param { EditorCommitData<T> } [data = {}]
-     * @returns { EditorCommitData<T> }
+     * @template { WritableHistoryCommitType } [T="standard"]
+     * @param { HistoryCommitData<T> } [data = {}]
+     * @returns { HistoryCommitData<T> }
      */
     processCommitData(data = {}) {
         return this.processThrough("pending_commit_data_processors", data);
@@ -639,7 +642,7 @@ export class HistoryPlugin extends Plugin {
                 revertOperation();
                 revertOperation = this.makeSavePoint();
                 this.isPreviewing = true;
-                this.trigger("on_preview_handlers");
+                this.trigger("on_will_preview_handlers");
                 operation(...args);
                 // todo: We should not add a commit on preview as it would send
                 // unnecessary commits in collaboration and let the other peer
@@ -771,16 +774,16 @@ export class HistoryPlugin extends Plugin {
 }
 
 /**
- * @typedef { string } EditorCommitId
- * @typedef { typeof EDITOR_COMMIT_TYPES[keyof typeof EDITOR_COMMIT_TYPES] } EditorCommitType
- * @typedef { Exclude<EditorCommitType, "savePoint"> } WritableEditorCommitType
+ * @typedef { string } HistoryCommitId
+ * @typedef { typeof HISTORY_COMMIT_TYPES[keyof typeof HISTORY_COMMIT_TYPES] } HistoryCommitType
+ * @typedef { Exclude<HistoryCommitType, "savePoint"> } WritableHistoryCommitType
  */
 /**
- * @template { EditorCommitType } [T=WritableEditorCommitType]
+ * @template { HistoryCommitType } [T=WritableHistoryCommitType]
  * @typedef { Record<string, any> & {
  *   authorTimestamp?: number,
  *   commitTimestamp?: number,
- *   previousCommitId?: EditorCommitId,
+ *   previousCommitId?: HistoryCommitId,
  * } & (
  *   T extends "savePoint" | "restore"
  *     ? {}
@@ -789,43 +792,43 @@ export class HistoryPlugin extends Plugin {
  *   T extends "standard"
  *     ? {}
  *     : {
- *         origin: EditorCommit<(
+ *         relatedCommit: HistoryCommit<(
  *           T extends "undo"
  *             ? "standard" | "redo"
- *             : ( T extends "redo" ? "undo" : WritableEditorCommitType )
+ *             : ( T extends "redo" ? "undo" : WritableHistoryCommitType )
  *         )>
  *       }
  * ) & (
  *   T extends "savePoint"
  *     ? {
  *         hasBeenRestored: boolean,
- *         lastRevertedChanges?: EditorCommitData<WritableEditorCommitType>,
+ *         lastRevertedChanges?: HistoryCommitData<WritableHistoryCommitType>,
  *       }
  *     : ()
- * ) } EditorCommitData<T>
+ * ) } HistoryCommitData<T>
  */
 
 /**
- * @template { EditorCommitType } [T=WritableEditorCommitType]
+ * @template { HistoryCommitType } [T=WritableHistoryCommitType]
  */
-export class EditorCommit {
+export class HistoryCommit {
     /**
      * @param { Object } [param0 = {}]
-     * @param { EditorCommitId } [param0.id = this.generateId()]
-     * @param { T } [param0.type = EDITOR_COMMIT_TYPES.STANDARD]
-     * @param { EditorCommitData<T> } [param0.data = {}]
+     * @param { HistoryCommitId } [param0.id = this.generateId()]
+     * @param { T } [param0.type = HISTORY_COMMIT_TYPES.STANDARD]
+     * @param { HistoryCommitData<T> } [param0.data = {}]
      */
-    constructor({ id = this.generateId(), type = EDITOR_COMMIT_TYPES.STANDARD, data = {} } = {}) {
-        /** @type { EditorCommitId } */
+    constructor({ id = this.generateId(), type = HISTORY_COMMIT_TYPES.STANDARD, data = {} } = {}) {
+        /** @type { HistoryCommitId } */
         this.id = id;
         /** @type { T } */
         this.type = type;
-        /** @type { EditorCommitData<T> } */
+        /** @type { HistoryCommitData<T> } */
         this.data = data;
     }
 
     /**
-     * @returns { EditorCommitId }
+     * @returns { HistoryCommitId }
      */
     generateId() {
         // No need for secure random number.

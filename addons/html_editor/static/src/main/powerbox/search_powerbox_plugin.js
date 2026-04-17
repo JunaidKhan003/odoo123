@@ -53,7 +53,7 @@ export class SearchPowerboxPlugin extends Plugin {
     }
     onBeforeInput(ev) {
         if (ev.data === "/") {
-            this.mutationSavePointRestore = this.dependencies.history.makeSavePoint();
+            this.historySavePointRestore = this.dependencies.history.makeSavePoint();
         }
     }
     onInput(ev) {
@@ -132,7 +132,7 @@ export class SearchPowerboxPlugin extends Plugin {
             categories: this.categories,
             onApplyCommand: (command, context) => {
                 context.searchTerm = this.searchTerm;
-                this.mutationSavePointRestore?.();
+                this.historySavePointRestore?.();
             },
             onClose: () => {
                 this.shouldUpdate = false;

@@ -1016,12 +1016,12 @@ describe("In-editor manipulations", () => {
                 config: getConfig([embedding("counter", Counter)]),
             }
         );
-        const domReferencePlugin = plugins.get("domReference");
-        const serializedEditable = domReferencePlugin.serializeTree(nodeToTree(el));
+        const domReferenceMapPlugin = plugins.get("domReferenceMap");
+        const serializedEditable = domReferenceMapPlugin.serializeTree(nodeToTree(el));
         // Unserialize on a clean map.
-        domReferencePlugin.idToNodeMap = new Map();
-        domReferencePlugin.nodeToIdMap = new Map();
-        const node = domReferencePlugin.unserializeNode(serializedEditable);
+        domReferenceMapPlugin.idToNodeMap = new Map();
+        domReferenceMapPlugin.nodeToIdMap = new Map();
+        const node = domReferenceMapPlugin.unserializeNode(serializedEditable);
         expect(getContent(node, { sortAttrs: true })).toBe(
             `<p data-selection-placeholder=""><br></p><div><p>a</p></div><p data-selection-placeholder=""><br></p><div contenteditable="false" data-embedded="counter" data-oe-protected="true"></div><p data-selection-placeholder=""><br></p>`
         );
@@ -1041,12 +1041,12 @@ describe("In-editor manipulations", () => {
             `<div data-embedded="unknown"><p>UNKNOWN</p></div>`,
             { config: getConfig([]) }
         );
-        const domReferencePlugin = plugins.get("domReference");
-        const serializedEditable = domReferencePlugin.serializeTree(nodeToTree(el));
+        const domReferenceMapPlugin = plugins.get("domReferenceMap");
+        const serializedEditable = domReferenceMapPlugin.serializeTree(nodeToTree(el));
         // Unserialize on a clean map.
-        domReferencePlugin.idToNodeMap = new Map();
-        domReferencePlugin.nodeToIdMap = new Map();
-        const node = domReferencePlugin.unserializeNode(serializedEditable);
+        domReferenceMapPlugin.idToNodeMap = new Map();
+        domReferenceMapPlugin.nodeToIdMap = new Map();
+        const node = domReferenceMapPlugin.unserializeNode(serializedEditable);
         expect(getContent(node)).toBe(
             `<p data-selection-placeholder=""><br></p><div data-embedded="unknown"><p>UNKNOWN</p></div><p data-selection-placeholder=""><br></p>`
         );
@@ -1278,12 +1278,12 @@ describe("editable descendants", () => {
                 ]),
             }
         );
-        const domReferencePlugin = plugins.get("domReference");
-        const serializedEditable = domReferencePlugin.serializeTree(nodeToTree(el));
+        const domReferenceMapPlugin = plugins.get("domReferenceMap");
+        const serializedEditable = domReferenceMapPlugin.serializeTree(nodeToTree(el));
         // Unserialize on a clean map.
-        domReferencePlugin.idToNodeMap = new Map();
-        domReferencePlugin.nodeToIdMap = new Map();
-        const node = domReferencePlugin.unserializeNode(serializedEditable);
+        domReferenceMapPlugin.idToNodeMap = new Map();
+        domReferenceMapPlugin.nodeToIdMap = new Map();
+        const node = domReferenceMapPlugin.unserializeNode(serializedEditable);
         expect(getContent(node, { sortAttrs: true })).toBe(
             unformat(`
                 <p data-selection-placeholder=""><br></p>

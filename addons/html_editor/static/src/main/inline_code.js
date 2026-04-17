@@ -62,8 +62,8 @@ export class InlineCodePlugin extends Plugin {
     }
 
     handleSelectionChange() {
-        if (this.mutationSavePointRestore) {
-            delete this.mutationSavePointRestore;
+        if (this.historySavePointRestore) {
+            delete this.historySavePointRestore;
         }
     }
 
@@ -79,7 +79,7 @@ export class InlineCodePlugin extends Plugin {
         const targetBlocks = this.dependencies.selection.getTargetedBlocks();
         const hasTextNode = this.dependencies.selection.getTargetedNodes().some(isTextNode);
         if (targetBlocks.size === 1 && hasTextNode) {
-            this.mutationSavePointRestore = this.dependencies.history.makeSavePoint();
+            this.historySavePointRestore = this.dependencies.history.makeSavePoint();
         }
     }
 
@@ -88,8 +88,8 @@ export class InlineCodePlugin extends Plugin {
         if (ev.data !== "`" || closestElement(selection.anchorNode, "code")) {
             return;
         }
-        if (this.mutationSavePointRestore) {
-            this.mutationSavePointRestore();
+        if (this.historySavePointRestore) {
+            this.historySavePointRestore();
             let { anchorNode, anchorOffset, focusNode, focusOffset, direction } =
                 this.dependencies.split.splitSelection();
             const blockEl = closestBlock(anchorNode);
@@ -145,7 +145,7 @@ export class InlineCodePlugin extends Plugin {
                 anchorOffset: nodeSize(codeElement),
             });
             this.dependencies.history.commit();
-            delete this.mutationSavePointRestore;
+            delete this.historySavePointRestore;
             return;
         }
 

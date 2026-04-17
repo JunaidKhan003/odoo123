@@ -31,7 +31,7 @@ import { _t } from "@web/core/l10n/translation";
 export class SavePlugin extends Plugin {
     static id = "savePlugin";
     static shared = ["save", "ignoreDirty", "groupElements"];
-    static dependencies = ["history", "domReference"];
+    static dependencies = ["history", "domReferenceMap"];
 
     /** @type {import("plugins").BuilderResources} */
     resources = {
@@ -138,13 +138,13 @@ export class SavePlugin extends Plugin {
      * Handles the flag of the closest savable element to the mutation as dirty
      *
      * @param {import("@html_editor/core/dom_mutation_plugin").SerializedMutation[]} records - The observed mutations
-     * @param {boolean} isRevision
+     * @param {boolean} hasRelatedCommit
      */
-    handleMutations(records, isRevision) {
+    handleMutations(records, hasRelatedCommit) {
         if (!this.canObserve) {
             return;
         }
-        if (isRevision) {
+        if (hasRelatedCommit) {
             // Do nothing as `o_dirty` has already been handled by the history
             // plugin.
             return;
@@ -157,7 +157,7 @@ export class SavePlugin extends Plugin {
             if (["add", "remove"].includes(record.type) && record.parentNodeId) {
                 targetId = record.parentNodeId;
             }
-            let targetEl = this.dependencies.domReference.getNodeById(targetId);
+            let targetEl = this.dependencies.domReferenceMap.getNodeById(targetId);
             if (!targetEl.isConnected) {
                 continue;
             }

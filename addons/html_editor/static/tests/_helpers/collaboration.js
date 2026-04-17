@@ -1,9 +1,9 @@
-import { DomReferencePlugin } from "@html_editor/core/dom_reference_plugin";
+import { DomReferenceMapPlugin } from "@html_editor/core/dom_reference_map_plugin";
 import { CollaborationPlugin } from "@html_editor/others/collaboration/collaboration_plugin";
 import { MAIN_PLUGINS } from "@html_editor/plugin_sets";
 import { createDOMPathGenerator } from "@html_editor/utils/dom_traversal";
 import { DIRECTIONS } from "@html_editor/utils/position";
-import { EditorCommit } from "@html_editor/core/history_plugin";
+import { HistoryCommit } from "@html_editor/core/history_plugin";
 import { after, expect } from "@odoo/hoot";
 import { setupEditor } from "./editor";
 
@@ -13,7 +13,7 @@ import { setupEditor } from "./editor";
  *
  * @typedef { Object } PeerInfo
  * @property { string } peerId
- * @property { import("@html_editor/core/history_plugin").EditorCommit[] } commits
+ * @property { import("@html_editor/core/history_plugin").HistoryCommit[] } commits
  * @property { Editor } editor
  * @property { import("@html_editor/collaboration/collaboration_plugin").CollaborationPlugin } collaborationPlugin
  * @property { import("@html_editor/plugin").HistoryPlugin } historyPlugin
@@ -56,9 +56,9 @@ export const setupMultiEditor = async (spec) => {
     /** @type { Record<string, PeerInfo> } */
     const peerInfos = {};
     const peerIds = spec.peerIds;
-    const initialEditorCommitGenerateId = EditorCommit.prototype.generateId;
+    const initialHistoryCommitGenerateId = HistoryCommit.prototype.generateId;
     after(() => {
-        EditorCommit.prototype.generateId = initialEditorCommitGenerateId;
+        HistoryCommit.prototype.generateId = initialHistoryCommitGenerateId;
     });
 
     for (const peerId of peerIds) {
@@ -68,9 +68,9 @@ export const setupMultiEditor = async (spec) => {
         };
         peerInfos[peerId] = peerInfo;
         let commitIndex = 0;
-        EditorCommit.prototype.generateId = () => `fake_id_${commitIndex++}`;
+        HistoryCommit.prototype.generateId = () => `fake_id_${commitIndex++}`;
         let nodeIndex = 0;
-        DomReferencePlugin.prototype.generateId = () => `node_id_${nodeIndex++}`;
+        DomReferenceMapPlugin.prototype.generateId = () => `node_id_${nodeIndex++}`;
         let selection;
         const defaultPlugins = MAIN_PLUGINS;
         const base = await setupEditor(spec.contentBefore, {
@@ -104,7 +104,7 @@ export const setupMultiEditor = async (spec) => {
         const getPlugin = (id) => base.editor.plugins.find((x) => x.constructor.id === id);
         peerInfo.collaborationPlugin = getPlugin("collaboration");
         peerInfo.historyPlugin = getPlugin("history");
-        peerInfo.domReferencePlugin = getPlugin("domReference");
+        peerInfo.domReferenceMapPlugin = getPlugin("domReferenceMap");
     }
 
     const peerInfosList = Object.values(peerInfos);
@@ -113,7 +113,7 @@ export const setupMultiEditor = async (spec) => {
 
     // From now, any any commit from a peer must have a different ID.
     let concurrentNextId = 1;
-    EditorCommit.generateId = () => "fake_concurrent_id_" + concurrentNextId++;
+    HistoryCommit.generateId = () => "fake_concurrent_id_" + concurrentNextId++;
 
     after(() => {
         for (const peerInfo of peerInfosList) {
@@ -207,7 +207,7 @@ export function renderTextualSelection(peerInfos) {
     const cursorNodes = {};
     for (const peerInfo of peerInfosList) {
         const iframeDocument = peerInfo.editor.document;
-        const domReferencePlugin = peerInfo.domReferencePlugin;
+        const domReferenceMapPlugin = peerInfo.domReferenceMapPlugin;
         const peerSelection = iframeDocument.getSelection();
         if (peerSelection.anchorNode === null) {
             continue;
@@ -216,8 +216,8 @@ export function renderTextualSelection(peerInfos) {
         const { anchorNode, anchorOffset, focusNode, focusOffset } = peerSelection;
 
         const peerId = peerInfo.peerId;
-        const focusNodeId = domReferencePlugin.getNodeId(focusNode);
-        const anchorNodeId = domReferencePlugin.getNodeId(anchorNode);
+        const focusNodeId = domReferenceMapPlugin.getNodeId(focusNode);
+        const anchorNodeId = domReferenceMapPlugin.getNodeId(anchorNode);
         cursorNodes[focusNodeId] = cursorNodes[focusNodeId] || [];
         cursorNodes[focusNodeId].push({ type: "focus", peerId, offset: focusOffset });
         cursorNodes[anchorNodeId] = cursorNodes[anchorNodeId] || [];
@@ -231,9 +231,9 @@ export function renderTextualSelection(peerInfos) {
     }
 
     for (const peerInfo of peerInfosList) {
-        const domReferencePlugin = peerInfo.domReferencePlugin;
+        const domReferenceMapPlugin = peerInfo.domReferenceMapPlugin;
         for (const [nodeId, cursorsData] of Object.entries(cursorNodes)) {
-            const node = domReferencePlugin.getNodeById(nodeId);
+            const node = domReferenceMapPlugin.getNodeById(nodeId);
             for (const cursorData of cursorsData) {
                 const cursorString =
                     cursorData.type === "anchor"

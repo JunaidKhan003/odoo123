@@ -14,10 +14,10 @@ export class PositionPlugin extends Plugin {
     static id = "position";
     /** @type {import("plugins").EditorResources} */
     resources = {
-        // todo: it is strange that the position plugin is aware of on_remote_history_commits_inserted_handlers and on_history_reset_from_commits_handlers.
-        on_remote_history_commits_inserted_handlers: this.layoutGeometryChange.bind(this),
+        // todo: it is strange that the position plugin is aware of on_remote_history_commits_applied_handlers and on_history_reset_from_commits_handlers.
+        on_remote_history_commits_applied_handlers: this.layoutGeometryChange.bind(this),
         on_history_reset_from_commits_handlers: this.layoutGeometryChange.bind(this),
-        on_history_committed_handlers: this.layoutGeometryChange.bind(this),
+        on_committed_to_history_handlers: this.layoutGeometryChange.bind(this),
         on_will_filter_mutation_record_handlers:
             this.handlePotentialLayoutGeometryChange.bind(this),
     };

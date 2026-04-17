@@ -19,19 +19,19 @@ const OBSERVER_OPTIONS = {
  * DOM
  */
 /**
- * @typedef { import("./dom_reference_plugin").NodeId } NodeId
- * @typedef { import("./dom_reference_plugin").Tree } Tree
- * @typedef { import("./dom_reference_plugin").SerializedNode } SerializedNode
+ * @typedef { import("./dom_reference_map_plugin").NodeId } NodeId
+ * @typedef { import("./dom_reference_map_plugin").Tree } Tree
+ * @typedef { import("./dom_reference_map_plugin").SerializedNode } SerializedNode
  */
 
 /**
  * COMMITS
  */
 /**
- * @typedef { import("./history_plugin").EditorCommit } EditorCommit
- * @typedef { import("./history_plugin").EditorCommitType } EditorCommitType
- * @typedef { import("./history_plugin").EditorCommitId } EditorCommitId
- * @typedef { import("./history_plugin").EditorCommitData } EditorCommitData
+ * @typedef { import("./history_plugin").HistoryCommit } HistoryCommit
+ * @typedef { import("./history_plugin").HistoryCommitType } HistoryCommitType
+ * @typedef { import("./history_plugin").HistoryCommitId } HistoryCommitId
+ * @typedef { import("./history_plugin").HistoryCommitData } HistoryCommitData
  *
  * @typedef { Object } DomMutationCommitData
  * @property { SerializedMutation[] } mutations      // the mutations to apply/revert
@@ -124,16 +124,16 @@ const OBSERVER_OPTIONS = {
  * @typedef {((node: Node, attributeName: string, attributeValue: string) => boolean)[]} set_attribute_overrides
  * @typedef { ((root: HTMLElement) => void)[] } on_content_updated_handlers
  * @typedef { ((records: SerializedMutation[]) => void)[] } on_attribute_changed_handlers
- * @typedef { ((records: SerializedMutation[], isRevision: boolean) => void)[] } on_new_records_handled_handlers
+ * @typedef { ((records: SerializedMutation[], hasRelatedCommit: boolean) => void)[] } on_new_records_handled_handlers
  * @typedef { ((node: Node, childTreesToSerialize: Tree[]) => Tree[])[] } serializable_descendants_processors
- * @typedef { ((isRevision: boolean) => void)[] } on_normalized_pending_mutations_handlers
+ * @typedef { ((hasRelatedCommit: boolean) => void)[] } on_pending_mutations_normalized_handlers
  * @typedef { ((records: NativeMutation[]) => void)[] } on_will_filter_mutation_record_handlers
  * @typedef { ((record: NativeMutation) => boolean | undefined)[] } is_mutation_savable_predicates
  * @typedef { ((record: EditorMutation<"classList">) => boolean | undefined)[] } is_classlist_mutation_savable_predicates
  */
 export class DomMutationPlugin extends Plugin {
     static id = "domMutation";
-    static dependencies = ["domReference"];
+    static dependencies = ["domReferenceMap"];
     static shared = [
         "ignore",
         "hasStagedMutations",
@@ -142,7 +142,7 @@ export class DomMutationPlugin extends Plugin {
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        history_data_keys: ["mutations"],
+        history_commit_data_properties: ["mutations"],
 
         // Handlers
         // --------
@@ -150,20 +150,20 @@ export class DomMutationPlugin extends Plugin {
         // Start/refresh
         on_editor_started_handlers: withSequence(9, this.observe.bind(this)),
         on_history_cleaned_handlers: this.clean.bind(this),
-        on_current_history_data_reset_handlers: () => {
+        on_staged_history_data_reset_handlers: () => {
             this.mutations = [];
         },
 
         // Remote
-        on_history_will_apply_remote_handlers: () => {
+        on_will_restore_history_from_remote_handlers: () => {
             /** Applying remote changes to the history (resetting from commits
             or adding a remote commit) shouldn't produce new mutations or
             affect the `oldValue` state. We will restore the observer
-            afterwards, via { @see on_history_applied_remote_handlers }. */
+            afterwards, via { @see on_history_restored_from_remote_handlers }. */
             this.disconnect();
         },
-        on_history_applied_remote_handlers: () => {
-            /** @see on_history_will_apply_remote_handlers */
+        on_history_restored_from_remote_handlers: () => {
+            /** @see on_will_restore_history_from_remote_handlers */
             this.observe();
         },
 
@@ -221,12 +221,14 @@ export class DomMutationPlugin extends Plugin {
         pending_commit_data_processors: withSequence(0, (data) => this.processPendingData(data)),
         snapshot_commit_data_processors: (data) => {
             data.mutations = childNodes(this.editable)
-                .filter((node) => this.dependencies.domReference.hasNode(node))
+                .filter((node) => this.dependencies.domReferenceMap.hasNode(node))
                 .map((node) => ({
                     type: "add",
                     parentNodeId: "root",
-                    nodeId: this.dependencies.domReference.getNodeId(node),
-                    serializedNode: this.dependencies.domReference.serializeTree(nodeToTree(node)),
+                    nodeId: this.dependencies.domReferenceMap.getNodeId(node),
+                    serializedNode: this.dependencies.domReferenceMap.serializeTree(
+                        nodeToTree(node)
+                    ),
                     nextNodeId: null,
                 }));
             return data;
@@ -353,7 +355,7 @@ export class DomMutationPlugin extends Plugin {
      * @returns { boolean }
      */
     isObservedNode(node) {
-        return this.dependencies.domReference.hasNode(node);
+        return this.dependencies.domReferenceMap.hasNode(node);
     }
 
     // =======
@@ -378,10 +380,10 @@ export class DomMutationPlugin extends Plugin {
      * @param { NativeMutation[] } mutations
      * @param { Object } [options = {}]
      * @param { boolean } [options.silent = false] if false, notify that new records were handled
-     * @param { boolean } [options.isRevision = false] set to true if the
+     * @param { boolean } [options.hasRelatedCommit = false] set to true if the
      *      mutations were the result of a revision (undo/redo).
      */
-    processAndStage(mutations, { silent = false, isRevision = false } = {}) {
+    processAndStage(mutations, { silent = false, hasRelatedCommit = false } = {}) {
         const processedMutations = this.processNativeMutations(mutations);
         const serializedMutations = this.serializeEditorMutations(processedMutations);
         if (!serializedMutations.length) {
@@ -395,7 +397,7 @@ export class DomMutationPlugin extends Plugin {
         }
         // TODO modify `handleMutations` of web_studio to handle `undoOperation`.
         if (!silent) {
-            this.trigger("on_new_records_handled_handlers", serializedMutations, isRevision);
+            this.trigger("on_new_records_handled_handlers", serializedMutations, hasRelatedCommit);
             // Process potential new mutations caused by the handlers.
             this.flush({ silent: true });
         }
@@ -409,20 +411,20 @@ export class DomMutationPlugin extends Plugin {
      * letting other plugins respond. Then returned the data object with the
      * added mutations.
      *
-     * @param { EditorCommitData } data
-     * @returns { EditorCommitData }
+     * @param { HistoryCommitData } data
+     * @returns { HistoryCommitData }
      */
     processPendingData(data) {
-        const isRevision = !!data.origin;
+        const hasRelatedCommit = !!data.relatedCommit;
         // Stage the observer's current changes.
-        this.processAndStage(this.observer.takeRecords(), { isRevision });
+        this.processAndStage(this.observer.takeRecords(), { hasRelatedCommit });
         const currentMutationsCount = this.mutations.length;
         if (currentMutationsCount) {
             // Normalize the mutated nodes. Note: this can cause other commits
             // to be written.
             const commitRoot = this.getMutationsRoot(this.mutations) || this.editable;
             this.processThrough("normalize_processors", commitRoot);
-            this.trigger("on_normalized_pending_mutations_handlers", isRevision);
+            this.trigger("on_pending_mutations_normalized_handlers", hasRelatedCommit);
             this.flush({ silent: true });
             if (currentMutationsCount === this.mutations.length) {
                 // If there was no registered mutation during the normalization
@@ -509,9 +511,9 @@ export class DomMutationPlugin extends Plugin {
                     [firstAdded, firstRemoved].every((node) => node.nodeType === Node.TEXT_NODE) &&
                     firstAdded.textContent === firstRemoved.textContent
                 ) {
-                    const oldId = this.dependencies.domReference.getNodeId(firstRemoved);
+                    const oldId = this.dependencies.domReferenceMap.getNodeId(firstRemoved);
                     if (oldId) {
-                        this.dependencies.domReference.set(oldId, firstAdded);
+                        this.dependencies.domReferenceMap.set(oldId, firstAdded);
                         return false;
                     }
                 }
@@ -682,7 +684,7 @@ export class DomMutationPlugin extends Plugin {
      * @returns { EditorMutation<"add" | "remove">[] | false }
      */
     processChildListMutation(mutation, childListToTrees) {
-        if (!this.dependencies.domReference.hasNode(mutation.target)) {
+        if (!this.dependencies.domReferenceMap.hasNode(mutation.target)) {
             throw new Error("Unknown parent node");
         }
 
@@ -723,8 +725,12 @@ export class DomMutationPlugin extends Plugin {
         // `isObservedNode`).
         trees.added
             .flatMap(treeToNodes)
-            .filter((node) => !this.dependencies.domReference.hasNode(node))
-            .forEach((node) => this.dependencies.domReference.setNodeId(node, false));
+            .filter((node) => !this.dependencies.domReferenceMap.hasNode(node))
+            // TODO: see if we can get rid of this case of `register` with
+            // `setDescendentsIds = false`. That would likely involve redefining
+            // `isObservedNode` so it's not using `domReferenceMap` to mark
+            // observed nodes.
+            .forEach((node) => this.dependencies.domReferenceMap.register(node, false));
 
         // Split the mutation into single node mutations.
         return [
@@ -853,7 +859,7 @@ export class DomMutationPlugin extends Plugin {
                 case "characterData":
                 case "classList":
                 case "attributes": {
-                    const nodeId = this.dependencies.domReference.getNodeId(record.target);
+                    const nodeId = this.dependencies.domReferenceMap.getNodeId(record.target);
                     return { ...omit(record, "target"), nodeId };
                 }
                 case "add":
@@ -863,15 +869,17 @@ export class DomMutationPlugin extends Plugin {
                         record.previousSibling,
                     ].map((sibling) =>
                         // Preserve undefined and null values
-                        sibling ? this.dependencies.domReference.getNodeId(sibling) : sibling
+                        sibling ? this.dependencies.domReferenceMap.getNodeId(sibling) : sibling
                     );
                     // Note: IDs are assigned to added nodes in
                     // `processChildListMutation`.
                     return {
                         type: record.type,
-                        nodeId: this.dependencies.domReference.getNodeId(record.tree.node),
-                        parentNodeId: this.dependencies.domReference.getNodeId(record.parent),
-                        serializedNode: this.dependencies.domReference.serializeTree(record.tree),
+                        nodeId: this.dependencies.domReferenceMap.getNodeId(record.tree.node),
+                        parentNodeId: this.dependencies.domReferenceMap.getNodeId(record.parent),
+                        serializedNode: this.dependencies.domReferenceMap.serializeTree(
+                            record.tree
+                        ),
                         nextNodeId,
                         previousNodeId,
                     };
@@ -906,14 +914,14 @@ export class DomMutationPlugin extends Plugin {
                     break;
                 }
                 case "characterData": {
-                    const node = this.dependencies.domReference.getNodeById(mutation.nodeId);
+                    const node = this.dependencies.domReferenceMap.getNodeById(mutation.nodeId);
                     if (node) {
                         node.textContent = mutation.value;
                     }
                     break;
                 }
                 case "classList": {
-                    const node = this.dependencies.domReference.getNodeById(mutation.nodeId);
+                    const node = this.dependencies.domReferenceMap.getNodeById(mutation.nodeId);
                     if (node) {
                         toggleClass(node, mutation.className, mutation.value);
                     }
@@ -945,7 +953,7 @@ export class DomMutationPlugin extends Plugin {
      * @param { boolean } [options.wasReversed = false] whether the change was reversed
      */
     applyAttributesMutation(mutation, options = {}) {
-        const node = this.dependencies.domReference.getNodeById(mutation.nodeId);
+        const node = this.dependencies.domReferenceMap.getNodeById(mutation.nodeId);
         if (node) {
             const { value } = this.processThrough("attribute_change_processors", mutation, options);
             if (!this.delegateTo("set_attribute_overrides", node, mutation.attributeName, value)) {
@@ -965,13 +973,13 @@ export class DomMutationPlugin extends Plugin {
         const { nodeId, serializedNode, parentNodeId, nextNodeId, previousNodeId } = mutation;
 
         const toAdd =
-            this.dependencies.domReference.getNodeById(nodeId) ||
-            this.dependencies.domReference.unserializeNode(serializedNode);
+            this.dependencies.domReferenceMap.getNodeById(nodeId) ||
+            this.dependencies.domReferenceMap.unserializeNode(serializedNode);
         if (!toAdd) {
             return;
         }
 
-        const parent = this.dependencies.domReference.getNodeById(parentNodeId);
+        const parent = this.dependencies.domReferenceMap.getNodeById(parentNodeId);
         if (!parent) {
             console.warn("Mutation could not be applied, parent node is missing.", mutation);
             return;
@@ -985,12 +993,12 @@ export class DomMutationPlugin extends Plugin {
             return;
         }
         const isValid = (node) => node?.parentNode === parent;
-        const previousNode = this.dependencies.domReference.getNodeById(previousNodeId);
+        const previousNode = this.dependencies.domReferenceMap.getNodeById(previousNodeId);
         if (isValid(previousNode)) {
             previousNode.after(toAdd);
             return;
         }
-        const nextNode = this.dependencies.domReference.getNodeById(nextNodeId);
+        const nextNode = this.dependencies.domReferenceMap.getNodeById(nextNodeId);
         if (isValid(nextNode)) {
             nextNode.before(toAdd);
             return;
@@ -1002,8 +1010,8 @@ export class DomMutationPlugin extends Plugin {
      * @param { SerializedMutation<"remove"> } mutation
      */
     applyRemoveMutation(mutation) {
-        const parent = this.dependencies.domReference.getNodeById(mutation.parentNodeId);
-        const toRemove = this.dependencies.domReference.getNodeById(mutation.nodeId);
+        const parent = this.dependencies.domReferenceMap.getNodeById(mutation.parentNodeId);
+        const toRemove = this.dependencies.domReferenceMap.getNodeById(mutation.nodeId);
         if (!toRemove) {
             console.warn("Mutation could not be applied, node to remove is unknown.", mutation);
             return;
@@ -1079,7 +1087,7 @@ export class DomMutationPlugin extends Plugin {
             .filter(({ nodeId, className }) => isFirstOcurrence(nodeId, className))
             .map((mutation) => ({
                 ...mutation,
-                node: this.dependencies.domReference.getNodeById(mutation.nodeId),
+                node: this.dependencies.domReferenceMap.getNodeById(mutation.nodeId),
             }))
             .filter(({ node, className, value }) => value === node?.classList.contains(className));
         if (nonObservableClassMutations.length) {
@@ -1105,7 +1113,7 @@ export class DomMutationPlugin extends Plugin {
      */
     getMutationsRoot(mutations) {
         const nodes = mutations
-            .map((m) => this.dependencies.domReference.getNodeById(m.parentNodeId || m.nodeId))
+            .map((m) => this.dependencies.domReferenceMap.getNodeById(m.parentNodeId || m.nodeId))
             .filter((node) => this.editable.contains(node));
         let commonAncestor = getCommonAncestor(nodes, this.editable);
         if (commonAncestor?.nodeType === Node.TEXT_NODE) {

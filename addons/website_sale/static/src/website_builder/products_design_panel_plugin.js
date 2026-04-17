@@ -6,7 +6,7 @@ import { ProductsDesignPanel } from "./products_design_panel";
 
 export class ProductsDesignPanelPlugin extends Plugin {
     static id = "productsDesignPanel";
-    static dependencies = ["builderActions", "builderComponents", "domReference"];
+    static dependencies = ["builderActions", "builderComponents", "domReferenceMap"];
     static shared = ["registerPanel", "unregisterPanel"];
 
     resources = {
@@ -55,10 +55,10 @@ export class ProductsDesignPanelPlugin extends Plugin {
     /**
      * Handles the flag of the closest product savable element
      * @param {import("@html_editor/core/dom_mutation_plugin").SerializedMutation[]} records - The observed mutations
-     * @param {boolean} isRevision
+     * @param {boolean} hasRelatedCommit
      */
-    handleMutations(records, isRevision) {
-        if (isRevision) {
+    handleMutations(records, hasRelatedCommit) {
+        if (hasRelatedCommit) {
             // Do nothing as `o_dirty_product_design_list` has already been handled by the history
             // plugin.
             return;
@@ -67,7 +67,7 @@ export class ProductsDesignPanelPlugin extends Plugin {
             if (record.type === "attributes" && record.attributeName === "contenteditable") {
                 continue;
             }
-            let targetEl = this.dependencies.domReference.getNodeById(record.nodeId);
+            let targetEl = this.dependencies.domReferenceMap.getNodeById(record.nodeId);
             if (!targetEl.isConnected) {
                 continue;
             }

@@ -161,7 +161,7 @@ export class ToolbarPlugin extends Plugin {
         on_selectionchange_handlers: this.handleSelectionChange.bind(this),
         on_selection_leave_handlers: () => this.closeToolbar(),
         on_selection_enter_handlers: () => this.updateToolbar(),
-        on_history_committed_handlers: () => this.updateToolbar(),
+        on_committed_to_history_handlers: () => this.updateToolbar(),
         user_commands: {
             id: "expandToolbar",
             run: () => {
