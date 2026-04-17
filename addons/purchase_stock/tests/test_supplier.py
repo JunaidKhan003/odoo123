@@ -56,3 +56,44 @@ class TestSupplier(TestStockCommon):
         self.assertEqual(orderpoint.supplier_id_placeholder, 'Julia Agrolait (10.0 Units - $\xa050.00)')
         # The actual vendor remains empty
         self.assertFalse(orderpoint.supplier_id)
+
+    def test_no_seller_sets_price_zero(self):
+        # This test ensures that when the purchase quantity is lower than the vendor's minimum quantity, `_select_seller()`
+        # does not return a seller. As a result, the purchase order line should receive a Zero price.
+        product = self.env['product.product'].create({
+            'name': 'Test Product',
+        })
+
+        seller = self.env['product.supplierinfo'].create({
+            'partner_id': self.partner.id,
+            'product_tmpl_id': product.product_tmpl_id.id,
+            'min_qty': 100,
+            'price': 50,
+        })
+
+        po = self.env['purchase.order'].create({
+            'partner_id': self.partner.id,
+        })
+
+        line = self.env['purchase.order.line'].create({
+            'order_id': po.id,
+            'product_id': product.id,
+            'product_qty': 1,
+            'product_uom_id': product.uom_id.id,
+            'price_unit': 0,
+        })
+
+        values = {
+            'supplier': seller,
+        }
+
+        res = self.env['stock.rule']._update_purchase_order_line(
+            product,
+            1,
+            product.uom_id,
+            self.env.company,
+            values,
+            line
+        )
+
+        self.assertEqual(res['price_unit'], 0.0, "Price should be 0 when no suitable vendor is found")
