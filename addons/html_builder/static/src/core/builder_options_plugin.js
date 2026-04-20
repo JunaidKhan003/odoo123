@@ -153,9 +153,9 @@ export class BuilderOptionsPlugin extends Plugin {
             this.targetState = {};
         },
         on_committed_to_history_handlers: this.onHistoryCommitted.bind(this),
-        on_undone_handlers: (revertedCommit) =>
+        on_history_commit_undone_handlers: (revertedCommit) =>
             this.restoreContainers(revertedCommit, HISTORY_COMMIT_TYPES.UNDO),
-        on_redone_handlers: (revertedCommit) =>
+        on_history_commit_redone_handlers: (revertedCommit) =>
             this.restoreContainers(revertedCommit, HISTORY_COMMIT_TYPES.REDO),
         clean_for_save_processors: this.cleanForSave.bind(this),
         reload_context_processors: (context, el) => {

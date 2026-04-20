@@ -22,8 +22,8 @@ export class EmojiPlugin extends Plugin {
         delete_backward_overrides: this.handleDeleteBackward.bind(this),
         on_input_handlers: this.onInput.bind(this),
         on_deleted_handlers: () => this.updateEmojiList(),
-        on_undone_handlers: () => this.updateEmojiList(),
-        on_redone_handlers: () => this.updateEmojiList(),
+        on_history_commit_undone_handlers: () => this.updateEmojiList(),
+        on_history_commit_redone_handlers: () => this.updateEmojiList(),
         user_commands: [
             {
                 id: "addEmoji",

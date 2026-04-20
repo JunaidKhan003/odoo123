@@ -38,8 +38,8 @@ export class SyntaxHighlightingPlugin extends Plugin {
 
         /** Handlers */
         on_will_mount_component_handlers: this.setupNewCodeBlock.bind(this),
-        on_undone_handlers: () => this.addCodeBlocks(this.editable, true),
-        on_redone_handlers: () => this.addCodeBlocks(this.editable, true),
+        on_history_commit_undone_handlers: () => this.addCodeBlocks(this.editable, true),
+        on_history_commit_redone_handlers: () => this.addCodeBlocks(this.editable, true),
         on_will_set_tag_handlers: (el, newTagName, cursors) => {
             if (newTagName.toLowerCase() === "pre") {
                 // Remove invisible whitespace that would become visible in a `<pre>` element.

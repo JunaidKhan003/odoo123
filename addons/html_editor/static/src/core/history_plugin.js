@@ -33,8 +33,8 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef {((commit: HistoryCommit) => void)[]} on_committed_to_history_handlers
  * @typedef {((commit: HistoryCommit, options?: { ensureNewMutations?: boolean, restoreSelection?: boolean }) => void)[]} on_apply_commit_handlers
  * @typedef {((commit: HistoryCommit, options?: { ensureNewMutations?: boolean, restoreFocus?: boolean }) => void)[]} on_revert_commit_handlers
- * @typedef {((revertedCommit: HistoryCommit<"standard" | "redo"> | undefined) => void)[]} on_undone_handlers
- * @typedef {((revertedCommit: HistoryCommit<"undo"> | undefined) => void)[]} on_redone_handlers
+ * @typedef {((revertedCommit: HistoryCommit<"standard" | "redo"> | undefined) => void)[]} on_history_commit_undone_handlers
+ * @typedef {((revertedCommit: HistoryCommit<"undo"> | undefined) => void)[]} on_history_commit_redone_handlers
  * @typedef {(() => void)[]} on_will_preview_handlers
  * @typedef { (() => void)[] } on_restore_save_point_handlers
  * @typedef { (() => void)[] } on_commit_restored_handlers
@@ -242,7 +242,7 @@ export class HistoryPlugin extends Plugin {
                 })
             );
         }
-        this.trigger("on_undone_handlers", revertedCommit);
+        this.trigger("on_history_commit_undone_handlers", revertedCommit);
     }
 
     /**
@@ -268,7 +268,7 @@ export class HistoryPlugin extends Plugin {
                 })
             );
         }
-        this.trigger("on_redone_handlers", revertedCommit);
+        this.trigger("on_history_commit_redone_handlers", revertedCommit);
     }
 
     /**

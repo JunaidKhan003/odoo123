@@ -12,7 +12,7 @@ declare module "plugins" {
     import { on_inserted_handlers, before_insert_processors, on_will_set_tag_handlers, DomShared, node_to_insert_processors, system_attributes, system_classes, system_style_properties, are_inlines_allowed_at_root_predicates } from "@html_editor/core/dom_plugin";
     import { DomReferenceMapShared } from "@html_editor/core/dom_reference_map_plugin";
     import { is_format_class_predicates, format_selection_overrides, FormatShared, has_format_predicates, on_all_formats_removed_handlers } from "@html_editor/core/format_plugin";
-    import { on_committed_to_history_handlers, on_history_cleaned_handlers, on_history_reset_from_commits_handlers, on_history_reset_handlers, HistoryShared, on_redone_handlers, on_undone_handlers, on_savepoint_restored_handlers, is_commit_reversible_predicates, on_will_restore_history_from_remote_handlers, on_history_restored_from_remote_handlers, on_remote_history_commit_applied_in_place_handlers, on_apply_commit_handlers, on_revert_commit_handlers, on_will_preview_handlers, on_commit_restored_handlers, on_irreversible_commit_applied_handlers, on_will_discard_history_handlers, on_history_unstashed_handlers, on_staged_history_data_reset_handlers, has_commit_changes_predicates, pending_commit_data_processors, snapshot_commit_data_processors, save_point_data_processors } from "@html_editor/core/history_plugin";
+    import { on_committed_to_history_handlers, on_history_cleaned_handlers, on_history_reset_from_commits_handlers, on_history_reset_handlers, HistoryShared, on_history_commit_redone_handlers, on_history_commit_undone_handlers, on_savepoint_restored_handlers, is_commit_reversible_predicates, on_will_restore_history_from_remote_handlers, on_history_restored_from_remote_handlers, on_remote_history_commit_applied_in_place_handlers, on_apply_commit_handlers, on_revert_commit_handlers, on_will_preview_handlers, on_commit_restored_handlers, on_irreversible_commit_applied_handlers, on_will_discard_history_handlers, on_history_unstashed_handlers, on_staged_history_data_reset_handlers, has_commit_changes_predicates, pending_commit_data_processors, snapshot_commit_data_processors, save_point_data_processors } from "@html_editor/core/history_plugin";
     import { on_beforeinput_handlers, on_input_handlers } from "@html_editor/core/input_plugin";
     import { on_will_break_line_handlers, insert_line_break_element_overrides, LineBreakShared } from "@html_editor/core/line_break_plugin";
     import { OverlayShared } from "@html_editor/core/overlay_plugin";
@@ -162,7 +162,7 @@ declare module "plugins" {
         on_new_records_handled_handlers: on_new_records_handled_handlers;
         on_pasted_handlers: on_pasted_handlers;
         on_pending_mutations_normalized_handlers: on_pending_mutations_normalized_handlers;
-        on_redone_handlers: on_redone_handlers;
+        on_history_commit_redone_handlers: on_history_commit_redone_handlers;
         on_remote_history_commit_applied_in_place_handlers: on_remote_history_commit_applied_in_place_handlers;
         on_remote_history_commits_applied_handlers: on_remote_history_commits_applied_handlers;
         on_revert_commit_handlers: on_revert_commit_handlers;
@@ -170,7 +170,7 @@ declare module "plugins" {
         on_selection_leave_handlers: on_selection_leave_handlers;
         on_selectionchange_handlers: on_selectionchange_handlers;
         on_staged_history_data_reset_handlers: on_staged_history_data_reset_handlers;
-        on_undone_handlers: on_undone_handlers;
+        on_history_commit_undone_handlers: on_history_commit_undone_handlers;
         on_will_break_line_handlers: on_will_break_line_handlers;
         on_will_delete_handlers: on_will_delete_handlers;
         on_will_filter_mutation_record_handlers: on_will_filter_mutation_record_handlers;

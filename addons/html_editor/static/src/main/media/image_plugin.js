@@ -212,8 +212,8 @@ export class ImagePlugin extends Plugin {
 
         /** Handlers */
         on_selectionchange_handlers: withSequence(READ, this.updateImageParams.bind(this)),
-        on_undone_handlers: this.updateImageParams.bind(this),
-        on_redone_handlers: this.updateImageParams.bind(this),
+        on_history_commit_undone_handlers: this.updateImageParams.bind(this),
+        on_history_commit_redone_handlers: this.updateImageParams.bind(this),
         on_will_save_media_dialog_handlers: async (elements) => {
             for (const element of elements) {
                 if (element && element.tagName === "IMG") {

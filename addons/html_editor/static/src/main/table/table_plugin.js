@@ -139,10 +139,10 @@ export class TablePlugin extends Plugin {
         normalize_processors: this.normalizeTable.bind(this),
         clipboard_content_processors: this.processContentForClipboard.bind(this),
         targeted_nodes_processors: this.adjustTargetedNodes.bind(this),
-        on_undone_handlers: () => {
+        on_history_commit_undone_handlers: () => {
             delete this.tableGridMap;
         },
-        on_redone_handlers: () => {
+        on_history_commit_redone_handlers: () => {
             delete this.tableGridMap;
         },
 
