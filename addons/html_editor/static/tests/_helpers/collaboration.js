@@ -33,7 +33,7 @@ import { setupEditor } from "./editor";
  * @property { number } focusOffset
  */
 
-function historyMissingParentCommits(peerInfos, peerInfo, { commit, fromCommitId }) {
+function handleMissingParentHistoryCommits(peerInfos, peerInfo, { commit, fromCommitId }) {
     const missingCommits = peerInfos[
         commit.data.peerId
     ].collaborationPlugin.historyGetMissingCommits({
@@ -87,7 +87,7 @@ export const setupMultiEditor = async (spec) => {
                         peerInfo.commits.push(commit);
                     },
                     on_history_missing_parent_commit_handlers: (params) => {
-                        historyMissingParentCommits(peerInfos, peerInfo, params);
+                        handleMissingParentHistoryCommits(peerInfos, peerInfo, params);
                     },
                 },
             },
