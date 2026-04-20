@@ -114,6 +114,7 @@ const OBSERVER_OPTIONS = {
  * @property { DomMutationPlugin['hasStagedMutations'] } hasStagedMutations
  * @property { DomMutationPlugin['stageCustomMutation'] } stageCustomMutation
  * @property { DomMutationPlugin['applyCustomMutation'] } applyCustomMutation
+ * @property { DomMutationPlugin['getMutationsRoot'] } getMutationsRoot
  */
 
 /**
@@ -139,6 +140,7 @@ export class DomMutationPlugin extends Plugin {
         "hasStagedMutations",
         "stageCustomMutation",
         "applyCustomMutation",
+        "getMutationsRoot",
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
@@ -165,6 +167,10 @@ export class DomMutationPlugin extends Plugin {
         on_history_restored_from_remote_handlers: () => {
             /** @see on_will_restore_history_from_remote_handlers */
             this.observe();
+        },
+        on_remote_history_commit_applied_in_place_handlers: (newCommit) => {
+            const root = this.getMutationsRoot(newCommit.data.mutations || []) || this.editable;
+            this.processThrough("normalize_processors", root);
         },
 
         // Apply / Revert
@@ -246,12 +252,6 @@ export class DomMutationPlugin extends Plugin {
                 return !!commit.data.mutations.length;
             }
         },
-
-        // Providers
-        // ---------
-
-        commit_root_providers: (commit) =>
-            this.getMutationsRoot(commit.data.mutations || []) || this.editable,
     };
 
     setup() {
@@ -1108,6 +1108,7 @@ export class DomMutationPlugin extends Plugin {
 
     /**
      * Returns the deepest common ancestor element of the given mutations.
+     *
      * @param { (EditorMutation)[] } mutations - The array of mutations.
      * @returns { HTMLElement | null } - The common ancestor element.
      */

@@ -15,7 +15,7 @@ export class TableOfContentPlugin extends Plugin {
         "embeddedComponents",
         "link",
         "history",
-        "domReferenceMap",
+        "domMutation",
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
@@ -42,14 +42,10 @@ export class TableOfContentPlugin extends Plugin {
         on_history_reset_from_commits_handlers: () =>
             this.delayedUpdateTableOfContents(this.editable),
         on_committed_to_history_handlers: (commit) => {
-            let root;
-            this.getResource("commit_root_providers").find((p) => {
-                root = p(commit);
-                return root;
-            });
-            return this.delayedUpdateTableOfContents(
-                this.dependencies.domReferenceMap.getNodeById(root)
-            );
+            const root =
+                this.dependencies.domMutation.getMutationsRoot(commit.data.mutations || []) ||
+                this.editable;
+            return this.delayedUpdateTableOfContents(root);
         },
         on_remote_history_commits_applied_handlers: this.delayedUpdateTableOfContents.bind(
             this,

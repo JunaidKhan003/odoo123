@@ -26,6 +26,7 @@ import { _t } from "@web/core/l10n/translation";
 /**
  * @typedef {(() => void)[]} on_will_restore_history_from_remote_handlers
  * @typedef {(() => void)[]} on_history_restored_from_remote_handlers
+ * @typedef {((newCommit: HistoryCommit) => void)[]} on_remote_history_commit_applied_in_place_handlers
  * @typedef {(() => void)[]} on_history_cleaned_handlers
  * @typedef {((content: string) => void)[]} on_history_reset_handlers
  * @typedef {(() => void)[]} on_history_reset_from_commits_handlers
@@ -508,12 +509,7 @@ export class HistoryPlugin extends Plugin {
             this.revertCommit(commitToRevert);
         }
         this.applyCommit(newCommit);
-        let root;
-        this.getResource("commit_root_providers").find((p) => {
-            root = p(newCommit);
-            return root;
-        });
-        this.processThrough("normalize_processors", root);
+        this.trigger("on_remote_history_commit_applied_in_place_handlers", newCommit);
         this.commits.splice(index, 0, newCommit);
         for (const commitToApply of commitsAfterNewCommit) {
             this.applyCommit(commitToApply);
