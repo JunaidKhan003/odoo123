@@ -4,7 +4,6 @@ from . import (
     ir_actions_report,
     product_document,
     quotation_document,
-    res_company,
     sale_order,
     sale_order_line,
     sale_order_template,

@@ -710,8 +710,8 @@
                                     name="visual_line_no"
                                     class="css_line_number"
                                     readonly="1"
-                                    optional="hide"
-                                    width="40px"/>
+                                    column_invisible="not parent.show_sale_line_numbers"
+                                    width="20px"/>
                                 <field
                                     name="product_id"
                                     string="Product Variant"
