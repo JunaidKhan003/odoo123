@@ -36,7 +36,7 @@ class LinkTracker(models.Model):
     # URL info
     url = fields.Char(string='Target URL', required=True)
     absolute_url = fields.Char("Absolute URL", compute="_compute_absolute_url")
-    short_url = fields.Char(string='Tracked URL', compute='_compute_short_url')
+    short_url = fields.Char(string='Tracked URL', compute='_compute_short_url', search='_search_short_url')
     redirected_url = fields.Char(string='Redirected URL', compute='_compute_redirected_url')
     short_url_host = fields.Char(string='Host of the short URL', compute='_compute_short_url_host')
     title = fields.Char(string='Page Title', store=True)
@@ -50,6 +50,13 @@ class LinkTracker(models.Model):
     campaign_id = fields.Many2one(ondelete='set null')
     medium_id = fields.Many2one(ondelete='set null')
     source_id = fields.Many2one(ondelete='set null')
+
+    def _search_short_url(self, operator, value):
+        """Remove the base url and the `/r/` from the given value, and only search for link trackers
+        that have a code that matches the entered value.
+        """
+        link_tracker_code = value.replace(self.get_base_url() + '/r/', '')
+        return [('link_code_ids.code', operator, link_tracker_code)]
 
     @api.depends("url")
     def _compute_absolute_url(self):
