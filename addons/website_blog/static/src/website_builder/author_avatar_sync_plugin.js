@@ -16,12 +16,9 @@ export class AuthorAvatarSyncPlugin extends Plugin {
                 .filter((r) => r.target.dataset.oeField === "author_id")
                 .forEach((r) => this.authorToUpdate.set(r.target.dataset.oeId, r.value));
         },
-        on_pending_mutations_normalized_handlers: (hasRelatedCommit) => {
+        on_pending_mutations_normalized_handlers: () => {
             const toUpdate = this.authorToUpdate;
             this.authorToUpdate = new Map();
-            if (hasRelatedCommit) {
-                return;
-            }
             for (const [oeId, id] of toUpdate.entries()) {
                 for (const node of this.editable.querySelectorAll(
                     `[data-oe-model="blog.post"][data-oe-id="${oeId}"][data-oe-field="author_avatar"]`

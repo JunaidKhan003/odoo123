@@ -41,15 +41,9 @@ export class FieldChangeReplicationPlugin extends Plugin {
             .forEach((fieldEl) => this.fieldsToReplicate.add(fieldEl));
     }
 
-    /**
-     * @param { boolean } hasRelatedCommit
-     */
-    onNormalizedPendingMutations(hasRelatedCommit) {
+    onNormalizedPendingMutations() {
         const fields = this.fieldsToReplicate;
         this.fieldsToReplicate = new Set();
-        if (hasRelatedCommit) {
-            return;
-        }
         const touchedEls = new Set();
         for (const sourceEl of fields) {
             const same = (attribute, quote = '"') =>

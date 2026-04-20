@@ -128,7 +128,7 @@ const OBSERVER_OPTIONS = {
  * @typedef { ((records: SerializedMutation[]) => void)[] } on_attribute_changed_handlers
  * @typedef { ((records: SerializedMutation[], hasRelatedCommit: boolean) => void)[] } on_new_records_handled_handlers
  * @typedef { ((node: Node, childTreesToSerialize: Tree[]) => Tree[])[] } serializable_descendants_processors
- * @typedef { ((hasRelatedCommit: boolean) => void)[] } on_pending_mutations_normalized_handlers
+ * @typedef { (() => void)[] } on_pending_mutations_normalized_handlers
  * @typedef { ((records: NativeMutation[]) => void)[] } on_will_filter_mutation_record_handlers
  * @typedef { ((record: NativeMutation) => boolean | undefined)[] } is_mutation_savable_predicates
  * @typedef { ((record: EditorMutation<"classList">) => boolean | undefined)[] } is_classlist_mutation_savable_predicates
@@ -426,7 +426,9 @@ export class DomMutationPlugin extends Plugin {
             // to be written.
             const commitRoot = this.getMutationsRoot(this.mutations) || this.editable;
             this.processThrough("normalize_processors", commitRoot);
-            this.trigger("on_pending_mutations_normalized_handlers", hasRelatedCommit);
+            if (!hasRelatedCommit) {
+                this.trigger("on_pending_mutations_normalized_handlers");
+            }
             this.flush({ silent: true });
             if (currentMutationsCount === this.mutations.length) {
                 // If there was no registered mutation during the normalization
