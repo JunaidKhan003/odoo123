@@ -8,11 +8,11 @@ declare module "plugins" {
     import { content_editable_providers, content_not_editable_providers, contenteditable_to_remove_selector, is_valid_contenteditable_predicates } from "@html_editor/core/content_editable_plugin";
     import { on_will_delete_handlers, delete_backward_line_overrides, delete_backward_overrides, delete_backward_word_overrides, delete_forward_line_overrides, delete_forward_overrides, delete_forward_word_overrides, on_deleted_handlers, delete_range_overrides, DeleteShared, is_functional_empty_node_predicates, removable_descendants_providers, system_node_selectors, is_node_removable_predicates } from "@html_editor/core/delete_plugin";
     import { DialogShared } from "@html_editor/core/dialog_plugin";
-    import { DomMutationShared } from "@html_editor/core/dom_mutation_plugin";
+    import { DomMutationShared, attribute_change_processors, set_attribute_overrides, on_content_updated_handlers, on_attribute_changed_handlers, on_new_records_handled_handlers, serializable_descendants_processors, on_pending_mutations_normalized_handlers, on_will_filter_mutation_record_handlers, is_mutation_savable_predicates, is_classlist_mutation_savable_predicates } from "@html_editor/core/dom_mutation_plugin";
     import { on_inserted_handlers, before_insert_processors, on_will_set_tag_handlers, DomShared, node_to_insert_processors, system_attributes, system_classes, system_style_properties, are_inlines_allowed_at_root_predicates } from "@html_editor/core/dom_plugin";
     import { DomReferenceMapShared } from "@html_editor/core/dom_reference_map_plugin";
     import { is_format_class_predicates, format_selection_overrides, FormatShared, has_format_predicates, on_all_formats_removed_handlers } from "@html_editor/core/format_plugin";
-    import { on_attribute_changed_handlers, attribute_change_processors, on_will_filter_mutation_record_handlers, on_content_updated_handlers, on_new_records_handled_handlers, on_history_cleaned_handlers, on_history_reset_from_commits_handlers, on_history_reset_handlers, history_commit_processors, HistoryShared, on_redone_handlers, on_undone_handlers, on_savepoint_restored_handlers, is_mutation_savable_predicates, is_classlist_mutation_savable_predicates, serializable_descendants_processors, set_attribute_overrides, on_commit_added_handlers, is_commit_reversible_predicates } from "@html_editor/core/history_plugin";
+    import { on_committed_to_history_handlers, on_history_cleaned_handlers, on_history_reset_from_commits_handlers, on_history_reset_handlers, HistoryShared, on_redone_handlers, on_undone_handlers, on_savepoint_restored_handlers, is_commit_reversible_predicates, on_will_restore_history_from_remote_handlers, on_history_restored_from_remote_handlers, on_remote_history_commit_applied_in_place_handlers, on_apply_commit_handlers, on_revert_commit_handlers, on_will_preview_handlers, on_commit_restored_handlers, on_irreversible_commit_applied_handlers, on_history_discard_handlers, on_history_unstashed_handlers, on_staged_history_data_reset_handlers, has_commit_changes_predicates, pending_commit_data_processors, snapshot_commit_data_processors, save_point_data_processors } from "@html_editor/core/history_plugin";
     import { on_beforeinput_handlers, on_input_handlers } from "@html_editor/core/input_plugin";
     import { on_will_break_line_handlers, insert_line_break_element_overrides, LineBreakShared } from "@html_editor/core/line_break_plugin";
     import { OverlayShared } from "@html_editor/core/overlay_plugin";
@@ -132,12 +132,18 @@ declare module "plugins" {
         on_all_formats_removed_handlers: on_all_formats_removed_handlers;
         on_attribute_changed_handlers: on_attribute_changed_handlers;
         on_beforeinput_handlers: on_beforeinput_handlers;
+        on_committed_to_history_handlers: on_committed_to_history_handlers;
+        on_apply_commit_handlers: on_apply_commit_handlers;
         on_component_mounted_handlers: on_component_mounted_handlers;
+        on_commit_restored_handlers: on_commit_restored_handlers;
         on_content_updated_handlers: on_content_updated_handlers;
         on_deleted_handlers: on_deleted_handlers;
         on_editor_started_handlers: on_editor_started_handlers;
         on_element_split_handlers: on_element_split_handlers;
+        on_history_discard_handlers: on_history_discard_handlers;
         on_history_cleaned_handlers: on_history_cleaned_handlers;
+        on_history_restored_from_remote_handlers: on_history_restored_from_remote_handlers;
+        on_history_unstashed_handlers: on_history_unstashed_handlers;
         on_history_reset_from_commits_handlers: on_history_reset_from_commits_handlers;
         on_history_reset_handlers: on_history_reset_handlers;
         on_image_added_handlers: on_image_added_handlers;
@@ -146,6 +152,7 @@ declare module "plugins" {
         on_image_updated_handlers: on_image_updated_handlers;
         on_input_handlers: on_input_handlers;
         on_inserted_handlers: on_inserted_handlers;
+        on_irreversible_commit_applied_handlers: on_irreversible_commit_applied_handlers;
         on_layout_geometry_change_handlers: on_layout_geometry_change_handlers;
         on_link_created_handlers: on_link_created_handlers;
         on_media_added_handlers: on_media_added_handlers;
@@ -154,19 +161,24 @@ declare module "plugins" {
         on_movable_element_set_handlers: on_movable_element_set_handlers;
         on_new_records_handled_handlers: on_new_records_handled_handlers;
         on_pasted_handlers: on_pasted_handlers;
+        on_pending_mutations_normalized_handlers: on_pending_mutations_normalized_handlers;
         on_redone_handlers: on_redone_handlers;
+        on_remote_history_commit_applied_in_place_handlers: on_remote_history_commit_applied_in_place_handlers;
         on_remote_history_commits_applied_handlers: on_remote_history_commits_applied_handlers;
+        on_revert_commit_handlers: on_revert_commit_handlers;
         on_savepoint_restored_handlers: on_savepoint_restored_handlers;
         on_selection_leave_handlers: on_selection_leave_handlers;
         on_selectionchange_handlers: on_selectionchange_handlers;
-        on_commit_added_handlers: on_commit_added_handlers;
+        on_staged_history_data_reset_handlers: on_staged_history_data_reset_handlers;
         on_undone_handlers: on_undone_handlers;
         on_will_break_line_handlers: on_will_break_line_handlers;
         on_will_delete_handlers: on_will_delete_handlers;
         on_will_filter_mutation_record_handlers: on_will_filter_mutation_record_handlers;
         on_will_mount_component_handlers: on_will_mount_component_handlers;
         on_will_paste_handlers: on_will_paste_handlers;
+        on_will_preview_handlers: on_will_preview_handlers;
         on_will_process_image_handlers: on_will_process_image_handlers;
+        on_will_restore_history_from_remote_handlers: on_will_restore_history_from_remote_handlers;
         on_will_save_media_dialog_handlers: on_will_save_media_dialog_handlers;
         on_will_set_tag_handlers: on_will_set_tag_handlers;
         on_will_split_block_handlers: on_will_split_block_handlers;
@@ -202,6 +214,7 @@ declare module "plugins" {
         is_empty_link_legit_predicates: is_empty_link_legit_predicates;
         is_format_class_predicates: is_format_class_predicates;
         is_functional_empty_node_predicates: is_functional_empty_node_predicates;
+        has_commit_changes_predicates: has_commit_changes_predicates;
         is_link_allowed_on_selection_predicates: is_link_allowed_on_selection_predicates;
         is_link_editable_predicates: is_link_editable_predicates;
         is_link_eligible_for_visual_indication_predicates: is_link_eligible_for_visual_indication_predicates;
@@ -229,10 +242,12 @@ declare module "plugins" {
         clipboard_content_processors: clipboard_content_processors;
         clipboard_text_processors: clipboard_text_processors;
         deselect_custom_selected_nodes_processors: deselect_custom_selected_nodes_processors;
-        history_commit_processors: history_commit_processors;
         node_to_insert_processors: node_to_insert_processors;
         normalize_processors: normalize_processors;
+        pending_commit_data_processors: pending_commit_data_processors;
+        save_point_data_processors: save_point_data_processors;
         serializable_descendants_processors: serializable_descendants_processors;
+        snapshot_commit_data_processors: snapshot_commit_data_processors;
         targeted_nodes_processors: targeted_nodes_processors;
         to_inline_code_processors: to_inline_code_processors;
 
@@ -253,6 +268,7 @@ declare module "plugins" {
         contenteditable_to_remove_selector: contenteditable_to_remove_selector;
         font_type_items: font_type_items,
         hints: hints;
+        history_commit_data_properties: history_commit_data_properties;
         immutable_link_selectors: immutable_link_selectors;
         link_popovers: link_popovers;
         media_dialog_extra_tabs: media_dialog_extra_tabs;
