@@ -190,7 +190,7 @@ export class DomMutationPlugin extends Plugin {
                 this.revertMutations(commit.data.mutations, { ensureNewMutations });
             }
         },
-        on_history_discard_handlers: () => {
+        on_will_discard_history_handlers: () => {
             this.flush();
             this.revertMutations([...this.mutations]);
             this.observer.takeRecords();

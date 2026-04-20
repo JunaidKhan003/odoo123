@@ -39,7 +39,7 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef { (() => void)[] } on_restore_save_point_handlers
  * @typedef { (() => void)[] } on_commit_restored_handlers
  * @typedef { (() => void)[] } on_irreversible_commit_applied_handlers
- * @typedef { (() => void)[] } on_history_discard_handlers
+ * @typedef { (() => void)[] } on_will_discard_history_handlers
  * @typedef { ((stashedData: HistoryCommitData<"standard">) => void)[] } on_history_unstashed_handlers
  * @typedef { ((savePoint: HistoryCommit<"savePoint">) => void)[] } on_savepoint_restored_handlers
  * @typedef { (() => void)[] } on_staged_history_data_reset_handlers
@@ -212,7 +212,7 @@ export class HistoryPlugin extends Plugin {
      */
     discard() {
         const data = this.processCommitData();
-        this.trigger("on_history_discard_handlers");
+        this.trigger("on_will_discard_history_handlers");
         return data;
     }
 
