@@ -50,9 +50,7 @@ export class BadgeSelectionWithIconsField extends BadgeSelectionField {
                     const relatedFieldValue = opt[props.relatedIconField];
                     // In case the icon value is a selection, we can specify a mapping too
                     const iconValue =
-                        relatedFieldValue && props.iconMapping
-                            ? props.iconMapping[relatedFieldValue]
-                            : relatedFieldValue;
+                        props.iconMapping?.[relatedFieldValue] || relatedFieldValue;
                     return [opt.id, opt.name, iconValue || props.defaultIcon];
                 });
             });
