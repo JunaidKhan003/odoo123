@@ -36,3 +36,21 @@ ul.o_checklist {
         }
     }
 }
+
+#wrapwrap, // avoid duplicating in portal
+.o_mass_mailing_value // avoid duplicating in mass_mailing
+.o_field_html {
+    *:has(> .float-start) {
+        & ~ ul, & ~ ol {
+            float: inline-start;
+        }
+    }
+    
+    li:has(> .float-start) {
+        list-style-position: inside;
+    
+        & ~ li {
+            list-style-position: inside;
+        }
+    }
+}
