@@ -228,6 +228,9 @@
             <t t-snippet="website.s_features_bento" string="Features Bento" group="content">
                 <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, features, benefits, advantages, features, benefits</keywords>
             </t>
+            <t t-snippet="website.s_projects_list" string="Projects List" group="content">
+                <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, projects, list, showcase, portfolio, gallery, images, images-grid, mixed, collection, stacking, visual-grid</keywords>
+            </t>
             <t t-snippet="website.s_features_wave" string="Features Wave" group="content">
                 <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, headline, content, overview, spotlight</keywords>
             </t>
