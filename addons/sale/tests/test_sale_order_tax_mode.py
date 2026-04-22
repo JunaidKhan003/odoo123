@@ -49,6 +49,64 @@ class TestSaleOrderTaxMode(TestDocumentTaxModeCommon):
         sale_order = self.sale_order_one_line_with_product
         self._test_tax_mode_change_uom_change_manual_price_unit_with_product(sale_order, 'sale_order')
 
-    def test_sale_order_tax_mode_change_add_tax_with_product(self):
+    def test_sale_order_tax_mode_change_add_tax_manual_price_unit_with_product(self):
         sale_order = self.sale_order_one_line_with_product
-        self._test_tax_mode_change_add_tax_with_product(sale_order, 'sale_order')
+        self._test_tax_mode_change_add_tax_manual_price_unit_with_product(sale_order, 'sale_order')
+
+    def test_sale_order_tax_mode_change_with_fpos_manual_price_unit_with_product(self):
+        ''' Testing the document tax mode change with a fiscal position affecting the tax,
+        with and without the price unit being manually changed after adding a product'''
+        sale_order = self.sale_order_one_line_with_product
+        line = sale_order.order_line
+
+        # Check initial document values
+        self.assertEqual(sale_order.document_tax_mode, 'tax_excluded')
+        self.assertEqual(line.tax_ids, self.tax_10_default)
+        document_expected_values = [{
+            'amount_tax': 100,
+            'amount_untaxed': 1000,
+            'amount_total': 1100,
+        }]
+        self.assertEqual(line.price_unit, 1000)
+        self.assertRecordValues(sale_order, document_expected_values)
+
+        # Mapping the 20% default tax as the other fiscal position equivalent of the 10% default tax
+        self.tax_20_default.update({
+            'fiscal_position_ids': self.fpos_id,
+            'original_tax_ids': self.tax_10_default,
+        })
+        # Changing the fiscal position by setting a customer with the equivalent fiscal position of the above tax
+        sale_order.partner_id = self.fpos_partner_id
+        # Clicking on 'Update Taxes and Accounts'
+        sale_order.action_update_taxes()
+
+        # Check initial document values
+        self.assertEqual(sale_order.document_tax_mode, 'tax_excluded')
+        self.assertEqual(line.tax_ids, self.tax_20_default)
+        document_expected_values = [{
+            'amount_tax': 200,
+            'amount_untaxed': 1000,
+            'amount_total': 1200,
+        }]
+        self.assertEqual(line.price_unit, 1000)
+        self.assertRecordValues(sale_order, document_expected_values)
+
+        # Changing the tax mode should only change the price unit in this case
+        sale_order.document_tax_mode = 'tax_included'
+        self.assertEqual(line.price_unit, 1200)
+        self.assertRecordValues(sale_order, document_expected_values)
+
+        # Even if the price_unit is manually changed,
+        # switching the tax mode will reset the values of the taxes to the ones on the product
+        line.price_unit = 2400
+        document_expected_values = [{
+            'amount_tax': 400,
+            'amount_untaxed': 2000,
+            'amount_total': 2400,
+        }]
+        self.assertRecordValues(sale_order, document_expected_values)
+
+        # Changing the tax mode should only change the price unit in this case
+        sale_order.document_tax_mode = 'tax_excluded'
+        self.assertEqual(line.price_unit, 2000)
+        self.assertRecordValues(sale_order, document_expected_values)
