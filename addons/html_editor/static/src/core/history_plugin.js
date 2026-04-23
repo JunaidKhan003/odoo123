@@ -36,11 +36,11 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef { (() => void)[] } on_restore_save_point_handlers
  * @typedef { (() => void)[] } on_commit_restored_handlers
  * @typedef { (() => void)[] } on_irreversible_commit_applied_handlers
- * @typedef { (() => void)[] } on_will_stash_history_handlers
+ * @typedef { (() => void)[] } on_will_stash_pending_changes_handlers
  * @typedef { (() => void)[] } on_will_undo_history_commit_handlers
  * @typedef { (() => void)[] } on_will_redo_history_commit_handlers
  * @typedef { (() => void)[] } on_will_restore_savepoint_handlers
- * @typedef { ((stashedData: HistoryCommitData<"standard">) => void)[] } on_history_unstashed_handlers
+ * @typedef { ((stashedData: HistoryCommitData<"standard">) => void)[] } on_pending_changes_unstashed_handlers
  * @typedef { ((savePoint: HistoryCommit<"savePoint">) => void)[] } on_savepoint_restored_handlers
  * @typedef { (() => void)[] } on_staged_history_data_reset_handlers
  *
@@ -181,7 +181,7 @@ export class HistoryPlugin extends Plugin {
 
     stash() {
         const data = this.processCommitData();
-        this.trigger("on_will_stash_history_handlers");
+        this.trigger("on_will_stash_pending_changes_handlers");
         this.currentStash.push(data);
     }
 
@@ -189,7 +189,7 @@ export class HistoryPlugin extends Plugin {
         if (this.currentStash.length > index) {
             const stashedData = this.currentStash.splice(index, 1)[0];
             this.applyCommit(new HistoryCommit({ data: stashedData }));
-            this.trigger("on_history_unstashed_handlers", stashedData);
+            this.trigger("on_pending_changes_unstashed_handlers", stashedData);
         }
     }
 

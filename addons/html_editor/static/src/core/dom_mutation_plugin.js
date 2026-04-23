@@ -191,7 +191,7 @@ export class DomMutationPlugin extends Plugin {
                 this.revertMutations(commit.data.mutations, { ensureNewMutations });
             }
         },
-        on_will_stash_history_handlers: () => this.discardPendingChanges(),
+        on_will_stash_pending_changes_handlers: () => this.discardPendingChanges(),
         on_will_undo_history_commit_handlers: () => this.discardPendingChanges(),
         on_will_redo_history_commit_handlers: () => this.discardPendingChanges(),
         on_will_restore_savepoint_handlers: () => this.discardPendingChanges(),
@@ -214,7 +214,7 @@ export class DomMutationPlugin extends Plugin {
             this.dispatchContentUpdated();
         }),
 
-        on_history_unstashed_handlers: (stashedData) => {
+        on_pending_changes_unstashed_handlers: (stashedData) => {
             if (stashedData.mutations && !this.isObserving) {
                 // Make sure the unstashed mutations are recorded.
                 this.stage(stashedData.mutations);

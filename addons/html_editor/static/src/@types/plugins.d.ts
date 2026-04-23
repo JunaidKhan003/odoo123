@@ -12,7 +12,7 @@ declare module "plugins" {
     import { on_inserted_handlers, before_insert_processors, on_will_set_tag_handlers, DomShared, node_to_insert_processors, system_attributes, system_classes, system_style_properties, are_inlines_allowed_at_root_predicates } from "@html_editor/core/dom_plugin";
     import { DomReferenceMapShared } from "@html_editor/core/dom_reference_map_plugin";
     import { is_format_class_predicates, format_selection_overrides, FormatShared, has_format_predicates, on_all_formats_removed_handlers } from "@html_editor/core/format_plugin";
-    import { on_committed_to_history_handlers, on_will_reset_history_handlers, HistoryShared, on_history_commit_redone_handlers, on_history_commit_undone_handlers, on_savepoint_restored_handlers, is_commit_reversible_predicates, on_will_rebase_history_handlers, on_history_rebased_handlers, on_remote_history_commit_applied_handlers, on_apply_commit_handlers, on_revert_commit_handlers, on_will_preview_handlers, on_commit_restored_handlers, on_irreversible_commit_applied_handlers, on_will_discard_history_handlers, on_history_unstashed_handlers, on_staged_history_data_reset_handlers, has_commit_changes_predicates, pending_commit_data_processors, snapshot_commit_data_processors, save_point_data_processors, on_history_reset_handlers } from "@html_editor/core/history_plugin";
+    import { on_committed_to_history_handlers, on_will_reset_history_handlers, HistoryShared, on_history_commit_redone_handlers, on_history_commit_undone_handlers, on_savepoint_restored_handlers, is_commit_reversible_predicates, on_will_rebase_history_handlers, on_history_rebased_handlers, on_remote_history_commit_applied_handlers, on_apply_commit_handlers, on_revert_commit_handlers, on_will_preview_handlers, on_commit_restored_handlers, on_irreversible_commit_applied_handlers, on_will_discard_history_handlers, on_pending_changes_unstashed_handlers, on_staged_history_data_reset_handlers, has_commit_changes_predicates, pending_commit_data_processors, snapshot_commit_data_processors, save_point_data_processors, on_history_reset_handlers } from "@html_editor/core/history_plugin";
     import { on_beforeinput_handlers, on_input_handlers } from "@html_editor/core/input_plugin";
     import { on_will_break_line_handlers, insert_line_break_element_overrides, LineBreakShared } from "@html_editor/core/line_break_plugin";
     import { OverlayShared } from "@html_editor/core/overlay_plugin";
@@ -143,7 +143,7 @@ declare module "plugins" {
         on_will_discard_history_handlers: on_will_discard_history_handlers;
         on_history_reset_handlers: on_history_reset_handlers;
         on_history_rebased_handlers: on_history_rebased_handlers;
-        on_history_unstashed_handlers: on_history_unstashed_handlers;
+        on_pending_changes_unstashed_handlers: on_pending_changes_unstashed_handlers;
         on_will_reset_history_handlers: on_will_reset_history_handlers;
         on_image_added_handlers: on_image_added_handlers;
         on_image_processed_handlers: on_image_processed_handlers;
