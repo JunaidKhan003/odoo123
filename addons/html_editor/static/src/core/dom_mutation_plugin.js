@@ -442,6 +442,10 @@ export class DomMutationPlugin extends Plugin {
         return { ...data, mutations: [...this.mutations] };
     }
 
+    /**
+     * @deprecated Use special commit data and apply/revert resource subscribers
+     * instead of this.
+     */
     stageCustomMutation({ apply, revert }) {
         const customMutation = {
             type: "custom",
