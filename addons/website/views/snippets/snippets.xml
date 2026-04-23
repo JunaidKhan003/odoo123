@@ -111,6 +111,9 @@
             <t t-snippet="website.s_hero_maintenance" string="Hero Maintenance" group="intro">
                 <keywords>hero, jumbotron, headline, header, introduction, home, content, picture, photo, illustration, media, visual, article, combination, trendy, pattern, design, centered</keywords>
             </t>
+            <t t-snippet="website.s_hero_minimalist" string="Hero Minimalist" group="intro">
+                <keywords>hero, jumbotron, headline, header, introduction, home, content, picture, photo, illustration, media, visual, article, combination, trendy, pattern, design, centered</keywords>
+            </t>
 
             <!-- Columns group -->
             <t t-snippet="website.s_three_columns" string="Columns" group="columns">
