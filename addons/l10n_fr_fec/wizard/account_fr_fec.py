@@ -148,7 +148,9 @@ class AccountFrFec(models.TransientModel):
         return {
             'name': 'FEC',
             'type': 'ir.actions.act_url',
-            'url': f'/download/fec_file/{self.id}?company_id={company.id}',
+            'url': (f'/download/fec_file/{self.id}?'
+                f'company_id={company.id}'
+                f'&accessible_branch_ids={",".join(map(str, self.env.company._accessible_branches().ids))}'),
             'target': 'self',
         }
 
