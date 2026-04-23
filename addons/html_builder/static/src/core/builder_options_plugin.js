@@ -149,7 +149,7 @@ export class BuilderOptionsPlugin extends Plugin {
     /** @type {import("plugins").BuilderResources} */
     resources = {
         history_commit_data_properties: ["currentTarget", "nextTarget"],
-        on_staged_history_data_reset_handlers: () => {
+        on_will_reset_history_handlers: () => {
             this.targetState = {};
         },
         on_committed_to_history_handlers: this.onHistoryCommitted.bind(this),
@@ -543,6 +543,7 @@ export class BuilderOptionsPlugin extends Plugin {
     }
 
     onHistoryCommitted(commit) {
+        this.targetState = {};
         if (commit.type === HISTORY_COMMIT_TYPES.UNDO) {
             if ("currentTarget" in commit.data) {
                 this.targetState.current = commit.data.currentTarget;

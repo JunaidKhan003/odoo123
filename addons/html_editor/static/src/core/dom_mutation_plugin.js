@@ -154,7 +154,7 @@ export class DomMutationPlugin extends Plugin {
         // Start/refresh
         on_editor_started_handlers: withSequence(9, this.observe.bind(this)),
         on_will_reset_history_handlers: this.reset.bind(this),
-        on_staged_history_data_reset_handlers: () => {
+        on_committed_to_history_handlers: () => {
             this.mutations = [];
         },
 
@@ -256,8 +256,6 @@ export class DomMutationPlugin extends Plugin {
     };
 
     setup() {
-        /** @type { SerializedMutation[] } */
-        this.mutations = [];
         this.mutationFilteredClasses = new Set(this.getResource("system_classes"));
         this.mutationFilteredAttributes = new Set(this.getResource("system_attributes"));
         this.observer = new MutationObserver((records) => this.processAndStage(records));
@@ -270,6 +268,8 @@ export class DomMutationPlugin extends Plugin {
     }
 
     reset() {
+        /** @type { SerializedMutation[] } */
+        this.mutations = [];
         if (this.oldValueManager) {
             this.oldValueManager.reset();
         } else {

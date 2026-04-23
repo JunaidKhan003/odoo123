@@ -42,7 +42,6 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef { (() => void)[] } on_will_restore_savepoint_handlers
  * @typedef { ((stashedData: HistoryCommitData<"standard">) => void)[] } on_pending_changes_unstashed_handlers
  * @typedef { ((savePoint: HistoryCommit<"savePoint">) => void)[] } on_savepoint_restored_handlers
- * @typedef { (() => void)[] } on_staged_history_data_reset_handlers
  *
  * @typedef {((commit: HistoryCommit) => boolean | undefined)[]} is_commit_reversible_predicates
  * @typedef {((commit: HistoryCommit) => boolean | undefined)[]} has_commit_changes_predicates
@@ -138,11 +137,12 @@ export class HistoryPlugin extends Plugin {
         on_editor_started_handlers: () => {
             this.reset();
         },
+        on_will_reset_history_handlers: this.resetAuthorTimestamp.bind(this),
+        on_committed_to_history_handlers: this.resetAuthorTimestamp.bind(this),
     };
 
     setup() {
-        /** @type { number } */
-        this.authorTimestamp = Date.now();
+        this.resetAuthorTimestamp();
         this._onKeyupResetContenteditableNodes = [];
         this.addDomListener(this.document, "beforeinput", this.onDocumentBeforeInput.bind(this));
         this.addDomListener(this.document, "input", this.onDocumentInput.bind(this));
@@ -150,9 +150,8 @@ export class HistoryPlugin extends Plugin {
         this.currentStash = [];
     }
 
-    resetStagedData() {
+    resetAuthorTimestamp() {
         this.authorTimestamp = Date.now();
-        this.trigger("on_staged_history_data_reset_handlers");
     }
 
     // ===============
@@ -289,7 +288,6 @@ export class HistoryPlugin extends Plugin {
         this.revertedCommits = new Set();
         /** @type {Set<HistoryCommitId>} Commits reverted by restoring to a save point */
         this.discardedCommits = new Set();
-        this.resetStagedData();
         if (commits) {
             this.trigger("on_will_rebase_history_handlers");
             this.editable.replaceChildren();
@@ -321,7 +319,6 @@ export class HistoryPlugin extends Plugin {
             this.commits.push(commit);
             // @todo @phoenix add this in the linkzws plugin.
             // this._setLinkZws();
-            this.resetStagedData();
             // Notify of changes.
             this.trigger("on_committed_to_history_handlers", commit);
             this.config.onChange?.({ isPreviewing: this.isPreviewing });

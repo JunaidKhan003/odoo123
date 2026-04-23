@@ -231,10 +231,11 @@ export class SelectionPlugin extends Plugin {
         shortcuts: [{ hotkey: "control+a", commandId: "selectAll" }],
         history_commit_data_properties: ["activeElementId", "selection", "selectionAfter"],
 
-        on_staged_history_data_reset_handlers: () => {
+        on_will_reset_history_handlers: () => {
             this.resetStagedData();
         },
         on_committed_to_history_handlers: () => {
+            this.resetStagedData();
             this.stageSelection();
         },
         on_history_reset_handlers: () => {
