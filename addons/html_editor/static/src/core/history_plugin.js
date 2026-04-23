@@ -24,9 +24,9 @@ import { _t } from "@web/core/l10n/translation";
  * @property { HistoryPlugin['makeSavePoint'] } makeSavePoint
  */
 /**
- * @typedef {(() => void)[]} on_will_restore_history_from_remote_handlers
- * @typedef {(() => void)[]} on_history_restored_from_remote_handlers
- * @typedef {((newCommit: HistoryCommit) => void)[]} on_remote_history_commit_applied_in_place_handlers
+ * @typedef {(() => void)[]} on_will_rebase_history_handlers
+ * @typedef {(() => void)[]} on_history_rebased_handlers
+ * @typedef {((newCommit: HistoryCommit) => void)[]} on_remote_history_commit_applied_handlers
  * @typedef {(() => void)[]} on_history_cleaned_handlers
  * @typedef {((content: string) => void)[]} on_history_reset_handlers
  * @typedef {(() => void)[]} on_history_reset_from_commits_handlers
@@ -501,7 +501,7 @@ export class HistoryPlugin extends Plugin {
      * @param { number } index
      */
     insertRemoteCommit(newCommit, index) {
-        this.trigger("on_will_restore_history_from_remote_handlers");
+        this.trigger("on_will_rebase_history_handlers");
         // The last commit is an uncommited draft, revert it first.
         this.stash();
         const commitsAfterNewCommit = this.commits.slice(index);
@@ -509,7 +509,7 @@ export class HistoryPlugin extends Plugin {
             this.revertCommit(commitToRevert);
         }
         this.applyCommit(newCommit);
-        this.trigger("on_remote_history_commit_applied_in_place_handlers", newCommit);
+        this.trigger("on_remote_history_commit_applied_handlers", newCommit);
         this.commits.splice(index, 0, newCommit);
         for (const commitToApply of commitsAfterNewCommit) {
             this.applyCommit(commitToApply);
@@ -517,21 +517,21 @@ export class HistoryPlugin extends Plugin {
         // Reapply the uncommitted draft, since this is not an operation that
         // should cancel it.
         this.unstash();
-        this.trigger("on_history_restored_from_remote_handlers");
+        this.trigger("on_history_rebased_handlers");
     }
 
     /**
      * @param { HistoryCommit[] } commits
      */
     resetFromCommits(commits) {
-        this.trigger("on_will_restore_history_from_remote_handlers");
+        this.trigger("on_will_rebase_history_handlers");
         this.editable.replaceChildren();
         this.clean();
         commits.forEach(this.applyCommit.bind(this));
         this.commits = commits;
         // todo: to test
         this.trigger("on_history_reset_from_commits_handlers");
-        this.trigger("on_history_restored_from_remote_handlers");
+        this.trigger("on_history_rebased_handlers");
         this.trigger("on_history_reset_from_commits_handlers");
     }
 
