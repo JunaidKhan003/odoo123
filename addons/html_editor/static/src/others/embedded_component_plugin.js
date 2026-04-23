@@ -38,8 +38,9 @@ export class EmbeddedComponentPlugin extends Plugin {
         on_history_reset_from_commits_handlers: () => this.handleComponents(this.editable),
         on_committed_to_history_handlers: (commit) => {
             const root =
-                this.dependencies.domMutation.getMutationsRoot(commit.data.mutations || []) ||
-                this.editable;
+                this.dependencies.domMutation.getMutationsCommonAncestor(
+                    commit.data.mutations || []
+                ) || this.editable;
             this.handleComponents(root);
         },
         on_remote_history_commits_applied_handlers: () => this.handleComponents(this.editable),

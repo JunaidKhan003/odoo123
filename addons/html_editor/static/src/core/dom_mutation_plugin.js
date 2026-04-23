@@ -114,7 +114,7 @@ const OBSERVER_OPTIONS = {
  * @property { DomMutationPlugin['hasStagedMutations'] } hasStagedMutations
  * @property { DomMutationPlugin['stageCustomMutation'] } stageCustomMutation
  * @property { DomMutationPlugin['applyCustomMutation'] } applyCustomMutation
- * @property { DomMutationPlugin['getMutationsRoot'] } getMutationsRoot
+ * @property { DomMutationPlugin['getMutationsCommonAncestor'] } getMutationsCommonAncestor
  * @property { DomMutationPlugin['getClassChanges'] } getClassChanges
  */
 
@@ -141,7 +141,7 @@ export class DomMutationPlugin extends Plugin {
         "hasStagedMutations",
         "stageCustomMutation",
         "applyCustomMutation",
-        "getMutationsRoot",
+        "getMutationsCommonAncestor",
         "getClassChanges",
     ];
     /** @type {import("plugins").EditorResources} */
@@ -171,7 +171,8 @@ export class DomMutationPlugin extends Plugin {
             this.observe();
         },
         on_remote_history_commit_applied_in_place_handlers: (newCommit) => {
-            const root = this.getMutationsRoot(newCommit.data.mutations || []) || this.editable;
+            const root =
+                this.getMutationsCommonAncestor(newCommit.data.mutations || []) || this.editable;
             this.processThrough("normalize_processors", root);
         },
 
@@ -424,7 +425,7 @@ export class DomMutationPlugin extends Plugin {
         if (currentMutationsCount) {
             // Normalize the mutated nodes. Note: this can cause other commits
             // to be written.
-            const commitRoot = this.getMutationsRoot(this.mutations) || this.editable;
+            const commitRoot = this.getMutationsCommonAncestor(this.mutations) || this.editable;
             this.processThrough("normalize_processors", commitRoot);
             if (!hasRelatedCommit) {
                 this.trigger("on_pending_mutations_normalized_handlers");
@@ -1134,7 +1135,7 @@ export class DomMutationPlugin extends Plugin {
      * @param { (EditorMutation)[] } mutations - The array of mutations.
      * @returns { HTMLElement | null } - The common ancestor element.
      */
-    getMutationsRoot(mutations) {
+    getMutationsCommonAncestor(mutations) {
         const nodes = mutations
             .map((m) => this.dependencies.domReferenceMap.getNodeById(m.parentNodeId || m.nodeId))
             .filter((node) => this.editable.contains(node));
@@ -1150,7 +1151,7 @@ export class DomMutationPlugin extends Plugin {
             // @todo @phoenix remove this?
             // @todo @phoenix this includes previous mutations that were already
             // stored in the current commit. Ideally, it should only include the new ones.
-            const root = this.getMutationsRoot(this.mutations);
+            const root = this.getMutationsCommonAncestor(this.mutations);
             if (root) {
                 this.trigger("on_content_updated_handlers", root);
             }

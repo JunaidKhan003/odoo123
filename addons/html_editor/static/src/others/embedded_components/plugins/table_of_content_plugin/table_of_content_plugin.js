@@ -43,8 +43,9 @@ export class TableOfContentPlugin extends Plugin {
             this.delayedUpdateTableOfContents(this.editable),
         on_committed_to_history_handlers: (commit) => {
             const root =
-                this.dependencies.domMutation.getMutationsRoot(commit.data.mutations || []) ||
-                this.editable;
+                this.dependencies.domMutation.getMutationsCommonAncestor(
+                    commit.data.mutations || []
+                ) || this.editable;
             return this.delayedUpdateTableOfContents(root);
         },
         on_remote_history_commits_applied_handlers: this.delayedUpdateTableOfContents.bind(
