@@ -35,7 +35,7 @@ export class EmbeddedComponentPlugin extends Plugin {
         on_attribute_changed_handlers: this.onChangeAttribute.bind(this),
         on_savepoint_restored_handlers: () => this.handleComponents(this.editable),
         on_history_reset_handlers: () => this.handleComponents(this.editable),
-        on_history_reset_from_commits_handlers: () => this.handleComponents(this.editable),
+        on_history_rebased_handlers: () => this.handleComponents(this.editable),
         on_committed_to_history_handlers: (commit) => {
             const root =
                 this.dependencies.domMutation.getMutationsCommonAncestor(
@@ -43,7 +43,6 @@ export class EmbeddedComponentPlugin extends Plugin {
                 ) || this.editable;
             this.handleComponents(root);
         },
-        on_remote_history_commits_applied_handlers: () => this.handleComponents(this.editable),
 
         /** Processors */
         clean_for_save_processors: (root) => this.cleanForSave(root),
@@ -77,7 +76,7 @@ export class EmbeddedComponentPlugin extends Plugin {
             }
             return result;
         });
-        // First mount is done during on_history_reset_handlers which happens
+        // First mount is done during on_will_reset_history_handlers which happens
         // when on_editor_started_handlers are called.
     }
 

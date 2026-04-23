@@ -38,9 +38,8 @@ export class TableOfContentPlugin extends Plugin {
 
         /** Handlers */
         on_savepoint_restored_handlers: () => this.delayedUpdateTableOfContents(this.editable),
-        on_history_reset_handlers: () => this.delayedUpdateTableOfContents(this.editable),
-        on_history_reset_from_commits_handlers: () =>
-            this.delayedUpdateTableOfContents(this.editable),
+        on_will_reset_history_handlers: () => this.delayedUpdateTableOfContents(this.editable),
+        on_history_rebased_handlers: () => this.delayedUpdateTableOfContents(this.editable),
         on_committed_to_history_handlers: (commit) => {
             const root =
                 this.dependencies.domMutation.getMutationsCommonAncestor(

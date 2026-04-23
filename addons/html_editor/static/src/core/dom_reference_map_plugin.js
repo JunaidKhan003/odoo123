@@ -42,7 +42,7 @@ export class DomReferenceMapPlugin extends Plugin {
         "unserializeNode",
     ];
     resources = {
-        on_history_cleaned_handlers: this.reset.bind(this),
+        on_will_reset_history_handlers: this.reset.bind(this),
     };
 
     setup() {

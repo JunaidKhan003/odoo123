@@ -153,7 +153,7 @@ export class DomMutationPlugin extends Plugin {
 
         // Start/refresh
         on_editor_started_handlers: withSequence(9, this.observe.bind(this)),
-        on_history_cleaned_handlers: this.clean.bind(this),
+        on_will_reset_history_handlers: this.reset.bind(this),
         on_staged_history_data_reset_handlers: () => {
             this.mutations = [];
         },
@@ -268,10 +268,10 @@ export class DomMutationPlugin extends Plugin {
             this.observer.disconnect();
             this.isObserverConnected = false;
         });
-        this.clean();
+        this.reset();
     }
 
-    clean() {
+    reset() {
         if (this.oldValueManager) {
             this.oldValueManager.reset();
         } else {

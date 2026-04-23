@@ -60,7 +60,6 @@ export class CollaborationOdooPlugin extends Plugin {
         }, 50),
         clean_for_save_processors: (root) => this.attachHistoryIds(root),
         on_history_missing_parent_commit_handlers: this.onHistoryMissingParentCommit.bind(this),
-        on_history_reset_handlers: this.onReset.bind(this),
         on_committed_to_history_handlers: (commit) =>
             this.ptp?.notifyAllPeers("oe_history_commit", commit, { transport: "rtc" }),
     };
@@ -85,6 +84,12 @@ export class CollaborationOdooPlugin extends Plugin {
         this.serverLastCommitId =
             this.config.content && this.getLastHistoryCommitId(this.config.content);
 
+        // This ID correspond to the peer that initiated the document and set
+        // the initial oid for all nodes in the tree. It is not the same as
+        // document that had a commit id at some point. If a commit comes from a
+        // different history, we should not apply it.
+        this.historyShareId = Math.floor(Math.random() * Math.pow(2, 52)).toString();
+
         this.setupCollaboration(this.config.collaboration.collaborationChannel);
 
         const collaborativeTrigger = this.config.collaboration.collaborativeTrigger;
@@ -99,7 +104,7 @@ export class CollaborationOdooPlugin extends Plugin {
             this.editable.addEventListener("focus", this.joinPeerToPeer);
         }
 
-        stripHistoryIds(this.editable);
+        this.handleHistoryIds();
     }
     destroy() {
         this.collaborationStopBus && this.collaborationStopBus();
@@ -601,10 +606,10 @@ export class CollaborationOdooPlugin extends Plugin {
         } else {
             this.editable.replaceChildren(this.dependencies.baseContainer.createBaseContainer());
         }
-        stripHistoryIds(this.editable);
+        this.handleHistoryIds();
         this.processThrough("normalize_processors", this.editable);
 
-        this.dependencies.history.reset(content);
+        this.dependencies.history.reset();
 
         // After resetting from the server, try to resynchronise with a peer as
         // if it was the first time connecting to a peer in order to retrieve a
@@ -625,17 +630,14 @@ export class CollaborationOdooPlugin extends Plugin {
         );
         return true;
     }
-    onReset(content) {
-        // This ID correspond to the peer that initiated the document and set
-        // the initial oid for all nodes in the tree. It is not the same as
-        // document that had a commit id at some point. If a commit comes from a
-        // different history, we should not apply it.
-        this.historyShareId = Math.floor(Math.random() * Math.pow(2, 52)).toString();
-
-        const lastCommitId = content && content.match(/data-last-history-commits="([\d,]+)"/)?.[1];
+    handleHistoryIds() {
+        const lastCommitId = this.editable.innerHTML.match(
+            /data-last-history-commits="([\d,]+)"/
+        )?.[1];
         if (lastCommitId) {
             this.dependencies.collaboration.setInitialBranchCommitId(lastCommitId);
         }
+        stripHistoryIds(this.editable);
     }
 
     /**

@@ -34,7 +34,7 @@ export class CollaborationPlugin extends Plugin {
         history_commit_data_properties: ["peerId"],
 
         /** Handlers */
-        on_history_cleaned_handlers: this.onHistoryClean.bind(this),
+        on_will_reset_history_handlers: this.onWillResetHistory.bind(this),
         on_history_reset_handlers: this.onHistoryReset.bind(this),
 
         /** Overrides */
@@ -75,7 +75,7 @@ export class CollaborationPlugin extends Plugin {
         this._snapshotInterval = false;
     }
 
-    onHistoryClean() {
+    onWillResetHistory() {
         this.branchCommitIds = [];
     }
     onHistoryReset() {
@@ -268,7 +268,7 @@ export class CollaborationPlugin extends Plugin {
     }
     resetFromCommits(commits, branchCommitIds) {
         this.dependencies.selection.resetSelection();
-        this.dependencies.history.resetFromCommits(commits);
+        this.dependencies.history.reset(commits);
         this.snapshots = [{ commit: commits[0] }];
         this.branchCommitIds = branchCommitIds;
 

@@ -16,7 +16,6 @@ import { _t } from "@web/core/l10n/translation";
  * @property { HistoryPlugin['getCommits'] } getCommits
  * @property { HistoryPlugin['reset'] } reset
  * @property { HistoryPlugin['insertRemoteCommit'] } insertRemoteCommit
- * @property { HistoryPlugin['resetFromCommits'] } resetFromCommits
  * @property { HistoryPlugin['createSnapshotCommit'] } createSnapshotCommit
  * @property { HistoryPlugin['getIsPreviewing'] } getIsPreviewing
  * @property { HistoryPlugin['makePreviewableOperation'] } makePreviewableOperation
@@ -27,9 +26,8 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef {(() => void)[]} on_will_rebase_history_handlers
  * @typedef {(() => void)[]} on_history_rebased_handlers
  * @typedef {((newCommit: HistoryCommit) => void)[]} on_remote_history_commit_applied_handlers
- * @typedef {(() => void)[]} on_history_cleaned_handlers
- * @typedef {((content: string) => void)[]} on_history_reset_handlers
- * @typedef {(() => void)[]} on_history_reset_from_commits_handlers
+ * @typedef {(() => void)[]} on_will_reset_history_handlers
+ * @typedef {(() => void)[]} on_history_reset_handlers
  * @typedef {((commit: HistoryCommit) => void)[]} on_committed_to_history_handlers
  * @typedef {((commit: HistoryCommit, options?: { ensureNewMutations?: boolean, restoreSelection?: boolean }) => void)[]} on_apply_commit_handlers
  * @typedef {((commit: HistoryCommit, options?: { ensureNewMutations?: boolean, restoreFocus?: boolean }) => void)[]} on_revert_commit_handlers
@@ -82,7 +80,6 @@ export class HistoryPlugin extends Plugin {
 
         // Collaboration compatibility
         "insertRemoteCommit",
-        "resetFromCommits",
 
         // Preview
         "getIsPreviewing",
@@ -138,7 +135,7 @@ export class HistoryPlugin extends Plugin {
         ],
 
         on_editor_started_handlers: () => {
-            this.reset(this.config.content);
+            this.reset();
         },
     };
 
@@ -148,20 +145,8 @@ export class HistoryPlugin extends Plugin {
         this._onKeyupResetContenteditableNodes = [];
         this.addDomListener(this.document, "beforeinput", this.onDocumentBeforeInput.bind(this));
         this.addDomListener(this.document, "input", this.onDocumentInput.bind(this));
-        this.clean();
         /** @type { HistoryCommitData<"standard">[] } */
         this.currentStash = [];
-    }
-
-    clean() {
-        /** @type { HistoryCommit[] } */
-        this.commits = [];
-        /** @type {Set<HistoryCommitId>} Commits reverted by undo/redo operations */
-        this.revertedCommits = new Set();
-        /** @type {Set<HistoryCommitId>} Commits reverted by restoring to a save point */
-        this.discardedCommits = new Set();
-        this.resetStagedData();
-        this.trigger("on_history_cleaned_handlers");
     }
 
     resetStagedData() {
@@ -303,12 +288,23 @@ export class HistoryPlugin extends Plugin {
     /**
      * Reset the history.
      *
-     * @param { string } content
+     * @param { HistoryCommit[] } [commits]
      */
-    reset(content) {
-        this.clean();
-        this.writeCommit(this.createSnapshotCommit(), true);
-        this.trigger("on_history_reset_handlers", content);
+    reset(commits) {
+        this.trigger("on_will_reset_history_handlers");
+        this.commits = commits || [this.createSnapshotCommit()];
+        /** @type {Set<HistoryCommitId>} Commits reverted by undo/redo operations */
+        this.revertedCommits = new Set();
+        /** @type {Set<HistoryCommitId>} Commits reverted by restoring to a save point */
+        this.discardedCommits = new Set();
+        this.resetStagedData();
+        if (commits) {
+            this.trigger("on_will_rebase_history_handlers");
+            this.editable.replaceChildren();
+            commits.forEach(this.applyCommit.bind(this));
+            this.trigger("on_history_rebased_handlers");
+        }
+        this.trigger("on_history_reset_handlers");
     }
 
     // =======================
@@ -318,15 +314,9 @@ export class HistoryPlugin extends Plugin {
     /**
      * @template { WritableHistoryCommitType } T
      * @param { HistoryCommit<T> } commit
-     * @param { boolean } [silent = false] if true, skips any outside notification.
      * @returns { HistoryCommit<T> | false }
      */
-    writeCommit(commit, silent = false) {
-        // Set the timestamp of the commit or keep the timestamp of the commit
-        // it reverts:
-        commit.data.commitTimestamp ??= Date.now();
-        commit.data.authorTimestamp ??= this.authorTimestamp;
-        commit.data.previousCommitId = this.commits.at(-1)?.id;
+    writeCommit(commit) {
         // @todo @phoenix should we allow to pause the making of a commit?
         // if (!this.commitsActive) {
         //     return;
@@ -335,16 +325,14 @@ export class HistoryPlugin extends Plugin {
         // this._resetLinkZws();
         // @todo @phoenix sanitize plugin
         // this.sanitize();
-        if (silent || (this.checkPredicates("has_commit_changes_predicates", commit) ?? false)) {
+        if (this.checkPredicates("has_commit_changes_predicates", commit) ?? false) {
             this.commits.push(commit);
             // @todo @phoenix add this in the linkzws plugin.
             // this._setLinkZws();
             this.resetStagedData();
-            if (!silent) {
-                // Notify of changes.
-                this.trigger("on_committed_to_history_handlers", commit);
-                this.config.onChange?.({ isPreviewing: this.isPreviewing });
-            }
+            // Notify of changes.
+            this.trigger("on_committed_to_history_handlers", commit);
+            this.config.onChange?.({ isPreviewing: this.isPreviewing });
             return commit;
         } else {
             return false;
@@ -359,7 +347,7 @@ export class HistoryPlugin extends Plugin {
         const data = this.processThrough("snapshot_commit_data_processors", {
             authorTimestamp: this.authorTimestamp,
         });
-        return new HistoryCommit({ id: this.commits.at(-1)?.id, data });
+        return new HistoryCommit({ id: this.commits?.at(-1)?.id, data });
     }
 
     // ===========================
@@ -521,21 +509,6 @@ export class HistoryPlugin extends Plugin {
     }
 
     /**
-     * @param { HistoryCommit[] } commits
-     */
-    resetFromCommits(commits) {
-        this.trigger("on_will_rebase_history_handlers");
-        this.editable.replaceChildren();
-        this.clean();
-        commits.forEach(this.applyCommit.bind(this));
-        this.commits = commits;
-        // todo: to test
-        this.trigger("on_history_reset_from_commits_handlers");
-        this.trigger("on_history_rebased_handlers");
-        this.trigger("on_history_reset_from_commits_handlers");
-    }
-
-    /**
      * Give a chance to other plugins to prevent the reversal of the given
      * commit. Return true if it's reversible, false otherwise.
      *
@@ -622,6 +595,11 @@ export class HistoryPlugin extends Plugin {
      * @returns { HistoryCommitData<T> }
      */
     processCommitData(data = {}) {
+        // Set the timestamp of the commit or keep the timestamp of the commit
+        // it reverts:
+        data.commitTimestamp ??= Date.now();
+        data.authorTimestamp ??= this.authorTimestamp;
+        data.previousCommitId = this.commits?.at(-1)?.id;
         return this.processThrough("pending_commit_data_processors", data);
     }
 
