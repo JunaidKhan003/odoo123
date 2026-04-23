@@ -8,7 +8,6 @@ import { _t } from "@web/core/l10n/translation";
  * @property { HistoryPlugin['commit'] } commit
  * @property { HistoryPlugin['stash'] } stash
  * @property { HistoryPlugin['unstash'] } unstash
- * @property { HistoryPlugin['discard'] } discard
  * @property { HistoryPlugin['undo'] } undo
  * @property { HistoryPlugin['redo'] } redo
  * @property { HistoryPlugin['canUndo'] } canUndo
@@ -37,7 +36,10 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef { (() => void)[] } on_restore_save_point_handlers
  * @typedef { (() => void)[] } on_commit_restored_handlers
  * @typedef { (() => void)[] } on_irreversible_commit_applied_handlers
- * @typedef { (() => void)[] } on_will_discard_history_handlers
+ * @typedef { (() => void)[] } on_will_stash_history_handlers
+ * @typedef { (() => void)[] } on_will_undo_history_commit_handlers
+ * @typedef { (() => void)[] } on_will_redo_history_commit_handlers
+ * @typedef { (() => void)[] } on_will_restore_savepoint_handlers
  * @typedef { ((stashedData: HistoryCommitData<"standard">) => void)[] } on_history_unstashed_handlers
  * @typedef { ((savePoint: HistoryCommit<"savePoint">) => void)[] } on_savepoint_restored_handlers
  * @typedef { (() => void)[] } on_staged_history_data_reset_handlers
@@ -67,7 +69,6 @@ export class HistoryPlugin extends Plugin {
         "commit",
         "stash",
         "unstash",
-        "discard",
         "undo",
         "redo",
         "canUndo",
@@ -180,7 +181,7 @@ export class HistoryPlugin extends Plugin {
 
     stash() {
         const data = this.processCommitData();
-        this.discard();
+        this.trigger("on_will_stash_history_handlers");
         this.currentStash.push(data);
     }
 
@@ -193,22 +194,13 @@ export class HistoryPlugin extends Plugin {
     }
 
     /**
-     * @returns { HistoryCommitData<"standard"> }
-     */
-    discard() {
-        const data = this.processCommitData();
-        this.trigger("on_will_discard_history_handlers");
-        return data;
-    }
-
-    /**
      * Undo the last undo-able batch of commits.
      */
     undo() {
         if (this.commits.length === 1) {
             return;
         }
-        this.discard();
+        this.trigger("on_will_undo_history_commit_handlers");
         /** @type { HistoryCommit<"standard" | "redo"> | undefined } */
         let revertedCommit;
         for (revertedCommit of this.getNextRevisionCommits(HISTORY_COMMIT_TYPES.UNDO)) {
@@ -234,7 +226,7 @@ export class HistoryPlugin extends Plugin {
      * Redo the last redo-able batch of commits.
      */
     redo() {
-        this.discard();
+        this.trigger("on_will_undo_history_commit_handlers");
         /** @type { HistoryCommit<"undo"> | undefined } */
         let revertedCommit;
         for (revertedCommit of this.getNextRevisionCommits(HISTORY_COMMIT_TYPES.REDO)) {
@@ -541,7 +533,7 @@ export class HistoryPlugin extends Plugin {
             if (savePoint.data.hasBeenRestored) {
                 return;
             }
-            this.discard();
+            this.trigger("on_will_restore_savepoint_handlers");
             /** @type { HistoryCommit } */
             const relatedCommit = savePoint.data.relatedCommit;
             const isLastCommit = relatedCommit === this.commits.at(-1);
