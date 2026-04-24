@@ -149,6 +149,9 @@
             <t t-snippet="website.s_cards_soft" string="Cards Soft" group="columns">
                 <keywords>description, containers, layouts, structures, multi-columns, modules, boxes, content, picture, photo, illustration, media, visual, article, story, combination, showcase, announcement, reveal</keywords>
             </t>
+            <t t-snippet="website.s_projects_two_columns" string="Projects Two Columns" group="columns">
+                <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, projects, list, showcase, portfolio, gallery, images, images-grid, mixed, collection, stacking, visual-grid</keywords>
+            </t>
 
             <!-- Content group -->
             <t t-snippet="website.s_text_image" string="Text - Image" group="content">
