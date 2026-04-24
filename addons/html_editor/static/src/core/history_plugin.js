@@ -36,10 +36,7 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef { (() => void)[] } on_restore_save_point_handlers
  * @typedef { (() => void)[] } on_commit_restored_handlers
  * @typedef { (() => void)[] } on_irreversible_commit_applied_handlers
- * @typedef { (() => void)[] } on_will_stash_pending_changes_handlers
- * @typedef { (() => void)[] } on_will_undo_history_commit_handlers
- * @typedef { (() => void)[] } on_will_redo_history_commit_handlers
- * @typedef { (() => void)[] } on_will_restore_savepoint_handlers
+ * @typedef { (() => void)[] } on_will_invalidate_pending_changes_handlers
  * @typedef { ((stashedData: HistoryCommitData<"standard">) => void)[] } on_pending_changes_unstashed_handlers
  * @typedef { ((savePoint: HistoryCommit<"savePoint">) => void)[] } on_savepoint_restored_handlers
  *
@@ -179,9 +176,8 @@ export class HistoryPlugin extends Plugin {
     }
 
     stash() {
-        const data = this.processCommitData();
-        this.trigger("on_will_stash_pending_changes_handlers");
-        this.currentStash.push(data);
+        this.currentStash.push(this.processCommitData());
+        this.trigger("on_will_invalidate_pending_changes_handlers");
     }
 
     unstash(index = -1) {
@@ -199,7 +195,7 @@ export class HistoryPlugin extends Plugin {
         if (this.commits.length === 1) {
             return;
         }
-        this.trigger("on_will_undo_history_commit_handlers");
+        this.trigger("on_will_invalidate_pending_changes_handlers");
         /** @type { HistoryCommit<"standard" | "redo"> | undefined } */
         let revertedCommit;
         for (revertedCommit of this.getNextRevisionCommits(HISTORY_COMMIT_TYPES.UNDO)) {
@@ -225,7 +221,7 @@ export class HistoryPlugin extends Plugin {
      * Redo the last redo-able batch of commits.
      */
     redo() {
-        this.trigger("on_will_undo_history_commit_handlers");
+        this.trigger("on_will_invalidate_pending_changes_handlers");
         /** @type { HistoryCommit<"undo"> | undefined } */
         let revertedCommit;
         for (revertedCommit of this.getNextRevisionCommits(HISTORY_COMMIT_TYPES.REDO)) {
@@ -530,7 +526,7 @@ export class HistoryPlugin extends Plugin {
             if (savePoint.data.hasBeenRestored) {
                 return;
             }
-            this.trigger("on_will_restore_savepoint_handlers");
+            this.trigger("on_will_invalidate_pending_changes_handlers");
             /** @type { HistoryCommit } */
             const relatedCommit = savePoint.data.relatedCommit;
             const isLastCommit = relatedCommit === this.commits.at(-1);

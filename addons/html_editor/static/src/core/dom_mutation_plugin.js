@@ -191,10 +191,7 @@ export class DomMutationPlugin extends Plugin {
                 this.revertMutations(commit.data.mutations, { ensureNewMutations });
             }
         },
-        on_will_stash_pending_changes_handlers: () => this.discardPendingChanges(),
-        on_will_undo_history_commit_handlers: () => this.discardPendingChanges(),
-        on_will_redo_history_commit_handlers: () => this.discardPendingChanges(),
-        on_will_restore_savepoint_handlers: () => this.discardPendingChanges(),
+        on_will_invalidate_pending_changes_handlers: () => this.discardPendingChanges(),
 
         // Preview
         on_commit_restored_handlers: () => {
