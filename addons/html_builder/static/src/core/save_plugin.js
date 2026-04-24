@@ -138,15 +138,9 @@ export class SavePlugin extends Plugin {
      * Handles the flag of the closest savable element to the mutation as dirty
      *
      * @param {import("@html_editor/core/dom_mutation_plugin").SerializedMutation[]} records - The observed mutations
-     * @param {boolean} hasRelatedCommit
      */
-    handleMutations(records, hasRelatedCommit) {
+    handleMutations(records) {
         if (!this.canObserve) {
-            return;
-        }
-        if (hasRelatedCommit) {
-            // Do nothing as `o_dirty` has already been handled by the history
-            // plugin.
             return;
         }
         for (const record of records) {

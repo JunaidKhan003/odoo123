@@ -126,7 +126,7 @@ const OBSERVER_OPTIONS = {
  * @typedef {((node: Node, attributeName: string, attributeValue: string) => boolean)[]} set_attribute_overrides
  * @typedef { ((root: HTMLElement) => void)[] } on_content_updated_handlers
  * @typedef { ((records: SerializedMutation[]) => void)[] } on_attribute_changed_handlers
- * @typedef { ((records: SerializedMutation[], hasRelatedCommit: boolean) => void)[] } on_new_records_handled_handlers
+ * @typedef { ((records: SerializedMutation[]) => void)[] } on_new_records_handled_handlers
  * @typedef { ((node: Node, childTreesToSerialize: Tree[]) => Tree[])[] } serializable_descendants_processors
  * @typedef { (() => void)[] } on_pending_mutations_normalized_handlers
  * @typedef { ((records: NativeMutation[]) => void)[] } on_will_filter_mutation_record_handlers
@@ -378,10 +378,8 @@ export class DomMutationPlugin extends Plugin {
      * @param { NativeMutation[] } mutations
      * @param { Object } [options = {}]
      * @param { boolean } [options.silent = false] if false, notify that new records were handled
-     * @param { boolean } [options.hasRelatedCommit = false] set to true if the
-     *      mutations were the result of a revision (undo/redo).
      */
-    processAndStage(mutations, { silent = false, hasRelatedCommit = false } = {}) {
+    processAndStage(mutations, { silent = false } = {}) {
         const processedMutations = this.processNativeMutations(mutations);
         const serializedMutations = this.serializeEditorMutations(processedMutations);
         if (!serializedMutations.length) {
@@ -395,7 +393,7 @@ export class DomMutationPlugin extends Plugin {
         }
         // TODO modify `handleMutations` of web_studio to handle `undoOperation`.
         if (!silent) {
-            this.trigger("on_new_records_handled_handlers", serializedMutations, hasRelatedCommit);
+            this.trigger("on_new_records_handled_handlers", serializedMutations);
             // Process potential new mutations caused by the handlers.
             this.flush({ silent: true });
         }
@@ -415,7 +413,7 @@ export class DomMutationPlugin extends Plugin {
     processPendingData(data) {
         const hasRelatedCommit = !!data.relatedCommit;
         // Stage the observer's current changes.
-        this.processAndStage(this.observer.takeRecords(), { hasRelatedCommit });
+        this.processAndStage(this.observer.takeRecords(), { silent: hasRelatedCommit });
         const currentMutationsCount = this.mutations.length;
         if (currentMutationsCount) {
             // Normalize the mutated nodes. Note: this can cause other commits

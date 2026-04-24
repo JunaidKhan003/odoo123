@@ -55,14 +55,8 @@ export class ProductsDesignPanelPlugin extends Plugin {
     /**
      * Handles the flag of the closest product savable element
      * @param {import("@html_editor/core/dom_mutation_plugin").SerializedMutation[]} records - The observed mutations
-     * @param {boolean} hasRelatedCommit
      */
-    handleMutations(records, hasRelatedCommit) {
-        if (hasRelatedCommit) {
-            // Do nothing as `o_dirty_product_design_list` has already been handled by the history
-            // plugin.
-            return;
-        }
+    handleMutations(records) {
         for (const record of records) {
             if (record.type === "attributes" && record.attributeName === "contenteditable") {
                 continue;
