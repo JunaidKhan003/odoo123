@@ -296,3 +296,46 @@ class TestLivechatChatbotUI(TestImLivechatCommon, TestWebsiteLivechatCommon, Cha
             ]
         )
         self.start_tour("/", "website_livechat.question_selection_overlapping_answers")
+
+    def test_chatbot_without_operator(self):
+        chatbot_script = self.env["chatbot.script"].create({"title": "Question selection bot"})
+        question_1 = self.env["chatbot.script.step"].create(
+            [
+                {
+                    "chatbot_script_id": chatbot_script.id,
+                    "message": "Choose an option",
+                    "step_type": "question_selection",
+                },
+            ]
+        )
+        answer_a, _ = self.env["chatbot.script.answer"].create([
+            {
+                "name": "Option A",
+                "script_step_id": question_1.id,
+            },
+            {
+                "name": "Option B",
+                "script_step_id": question_1.id,
+            }
+        ])
+        self.env["chatbot.script.step"].create(
+            [
+                {
+                    "chatbot_script_id": chatbot_script.id,
+                    "message": "Forwarding to operator",
+                    "step_type": "forward_operator",
+                    "triggering_answer_ids": [answer_a.id],
+                },
+            ]
+        )
+        self.livechat_channel.rule_ids = self.env["im_livechat.channel.rule"].create(
+            [
+                {
+                    "channel_id": self.livechat_channel.id,
+                    "chatbot_script_id": chatbot_script.id,
+                    "regex_url": "/",
+                },
+            ]
+        )
+        self.livechat_channel.user_ids = False  # no operator
+        self.start_tour("/", "website_livechat.chatbot_without_operator")
