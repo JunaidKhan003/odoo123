@@ -1296,4 +1296,28 @@
     <field name="type">url</field>
     <field name="url">/website/static/src/img/snippets_demo/s_duo_images_default_image_1.webp</field>
 </record>
+<record id="website.set_ui_landscape_xl_1" model="ir.attachment">
+    <field name="public" eval="True"/>
+    <field name="name">set_ui_landscape_xl_1.webp</field>
+    <field name="type">url</field>
+    <field name="url">/website/static/src/img/snippets_demo/set_ui_landscape_xl_1.webp</field>
+</record>
+<record id="website.set_ui_landscape_xl_2" model="ir.attachment">
+    <field name="public" eval="True"/>
+    <field name="name">set_ui_landscape_xl_2.webp</field>
+    <field name="type">url</field>
+    <field name="url">/website/static/src/img/snippets_demo/set_ui_landscape_xl_2.webp</field>
+</record>
+<record id="website.set_ui_landscape_xl_3" model="ir.attachment">
+    <field name="public" eval="True"/>
+    <field name="name">set_ui_landscape_xl_3.webp</field>
+    <field name="type">url</field>
+    <field name="url">/website/static/src/img/snippets_demo/set_ui_landscape_xl_3.webp</field>
+</record>
+<record id="website.set_ui_landscape_xl_4" model="ir.attachment">
+    <field name="public" eval="True"/>
+    <field name="name">set_ui_landscape_xl_4.webp</field>
+    <field name="type">url</field>
+    <field name="url">/website/static/src/img/snippets_demo/set_ui_landscape_xl_4.webp</field>
+</record>
 </odoo>
