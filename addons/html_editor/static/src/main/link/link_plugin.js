@@ -161,7 +161,6 @@ export class LinkPlugin extends Plugin {
     static id = "link";
     static dependencies = [
         "dom",
-        "domMutation",
         "history",
         "input",
         "selection",
@@ -629,7 +628,6 @@ export class LinkPlugin extends Plugin {
             linkElement,
             isImage: isImage,
             containerElement: closestElement(selection.anchorNode),
-            ignoreDomMutations: this.dependencies.domMutation.ignore,
             onApply: (...args) => {
                 delete this._isNavigatingByMouse;
                 applyCallback(...args);
