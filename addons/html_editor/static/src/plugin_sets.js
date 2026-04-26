@@ -1,3 +1,4 @@
+import { LegacyCompatibilityPlugin } from "./core/legacy_compatibility_plugin";
 import { BaseContainerPlugin } from "./core/base_container_plugin";
 import { ClipboardPlugin } from "./core/clipboard_plugin";
 import { CommentPlugin } from "./core/comment_plugin";
@@ -79,8 +80,11 @@ import { DoubleClickImagePreviewPlugin } from "./main/media/dblclick_image_previ
 import { StylePlugin } from "./core/style_plugin";
 import { ContentEditablePlugin } from "./core/content_editable_plugin";
 import { SelectionPlaceholderPlugin } from "./main/selection_placeholder_plugin";
+import { DomReferenceMapPlugin } from "./core/dom_reference_map_plugin";
+import { DomMutationPlugin } from "./core/dom_mutation_plugin";
 
 export const CORE_PLUGINS = [
+    LegacyCompatibilityPlugin,
     BaseContainerPlugin,
     ClipboardPlugin,
     CommentPlugin,
@@ -89,6 +93,8 @@ export const CORE_PLUGINS = [
     DomPlugin,
     FormatPlugin,
     HistoryPlugin,
+    DomReferenceMapPlugin,
+    DomMutationPlugin,
     InputPlugin,
     LineBreakPlugin,
     NoInlineRootPlugin,
