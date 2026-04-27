@@ -277,3 +277,55 @@ class TestLinkTracker(common.TransactionCase, MockLinkTracker):
         self.assertIn('utm_campaign=campai.gn%2E%2E%2E', link.redirected_url)
         self.assertIn('utm_source=source%2E%2E%2E', link.redirected_url)
         self.assertIn('utm_medium=medium', link.redirected_url)
+
+    def test_search_short_url(self):
+        """Ensure that we can make a search based on the `short_url`, which is a
+        computed field"""
+        campaign = self.env['utm.campaign'].create({'name': 'campai.gn...'})
+        source = self.env['utm.source'].create({'name': 'source...'})
+        medium = self.env['utm.medium'].create({'name': 'medium'})
+        base = f'{self._web_base_url}/r/'
+        link1, link2 = self.env['link.tracker'].create([
+            {
+            'url': 'http://example1.com',
+            'title': 'Odoo',
+            'campaign_id': campaign.id,
+            'source_id': source.id,
+            'medium_id': medium.id,
+            },
+            {
+                'url': 'http://example2.com',
+                'title': 'Odoo',
+                'campaign_id': campaign.id,
+                'source_id': source.id,
+                'medium_id': medium.id,
+            }
+        ])
+
+        code1, code2 = link1.code, link2.code
+        code_1_patterns = list({base + code1[i:j] for i in range(len(code1)) for j in range(i + 1, len(code1) + 1)})
+
+        res1 = self.env['link.tracker'].search([('short_url', '=', base + code1)]).code
+        res2 = self.env['link.tracker'].search([('short_url', '=', base + code1 + 'aBc')]).code
+        res3 = self.env['link.tracker'].search([('short_url', '!=', base + code1)]).code
+        self.assertEqual(code1, res1)
+        self.assertFalse(res2)
+        self.assertEqual(code2, res3)
+
+        for value in code_1_patterns:
+            for operator in ['like', 'ilike']:
+                res1 = self.env['link.tracker'].search([('short_url', operator, value)]).code
+                res2 = self.env['link.tracker'].search([('short_url', operator, value + 'abc')]).code
+                self.assertEqual(code1, res1)
+                self.assertNotEqual(code1, res2)
+            for operator in ['not like', 'not ilike']:
+                res = self.env['link.tracker'].search([('short_url', operator, value)]).code
+                self.assertEqual(code2, res)
+        for operator in ['=like', '=ilike']:
+            res1 = self.env['link.tracker'].search([('short_url', operator, base + code1)]).code
+            res2 = self.env['link.tracker'].search([('short_url', operator, base + code1 + 'aBc')]).code
+            self.assertEqual(code1, res1)
+            self.assertNotEqual(code1, res2)
+        for operator in ['not =like', 'not =ilike']:
+            res = self.env['link.tracker'].search([('short_url', operator, base + code1)]).code
+            self.assertEqual(code2, res)

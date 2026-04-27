@@ -10,6 +10,7 @@ from odoo import tools, models, fields, api, _
 from odoo.addons.mail.tools import link_preview
 from odoo.exceptions import UserError
 from odoo.osv import expression
+from odoo.tools import OrderedSet
 from odoo.tools.mail import validate_url
 
 LINK_TRACKER_UNIQUE_FIELDS = ('url', 'campaign_id', 'medium_id', 'source_id', 'label')
@@ -55,7 +56,14 @@ class LinkTracker(models.Model):
         """Remove the base url and the `/r/` from the given value, and only search for link trackers
         that have a code that matches the entered value.
         """
-        link_tracker_code = value.replace(self.get_base_url() + '/r/', '')
+        base = self.get_base_url() + '/r/'
+        if isinstance(value, str):
+            link_tracker_code = value.replace(base, '')
+        elif isinstance(value, OrderedSet):
+            link_tracker_code = [v.replace(base, '') if isinstance(v, str) else v for v in value]
+        else:
+            return NotImplemented
+
         return [('link_code_ids.code', operator, link_tracker_code)]
 
     @api.depends("url")
