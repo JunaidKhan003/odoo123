@@ -244,6 +244,12 @@
             <t t-snippet="website.s_projects_grid_minimal" string="Projects Grid Minimal" group="content">
                 <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, projects, list, showcase, portfolio, gallery, images, images-grid, mixed, collection, stacking, visual-grid</keywords>
             </t>
+            <t t-snippet="website.s_image_features" string="Image Features" group="content">
+                <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, projects, list, showcase, portfolio, gallery, images, images-grid, mixed, collection, stacking, visual-grid</keywords>
+            </t>
+            <t t-snippet="website.s_features_image" string="Features Image" group="content">
+                <keywords>promotion, characteristic, quality, highlights, specs, advantages, functionalities, exhibit, details, capabilities, attributes, promotion, projects, list, showcase, portfolio, gallery, images, images-grid, mixed, collection, stacking, visual-grid</keywords>
+            </t>
             <t t-snippet="website.s_media_list" string="Media List" group="content">
                 <keywords>block, blog, post, catalog, feed, items, entries, entry, collection</keywords>
             </t>
