@@ -411,6 +411,7 @@ class HrAttendanceOvertimeRule(models.Model):
                         'employee_id': employee.id,
                         'date': day,
                         'rule_ids': rules.ids,
+                        'ruleset_ids': rules.ruleset_id.ids,
                         **rules._extra_overtime_vals(),
                     })
 
