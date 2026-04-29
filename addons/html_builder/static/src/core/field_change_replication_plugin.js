@@ -101,11 +101,13 @@ export class FieldChangeReplicationPlugin extends Plugin {
                         // text of the referenced translation must be used.
                         if (targetEl.innerText !== cloneEl.innerText) {
                             targetEl.innerText = cloneEl.innerText;
+                            targetEl.classList.add("o_dirty");
                             touchedEls.add(targetEl);
                         }
                     } else {
                         if (targetEl.innerHTML !== cloneEl.innerHTML) {
                             targetEl.replaceChildren(...cloneEl.cloneNode(true).childNodes);
+                            targetEl.classList.add("o_dirty");
                             touchedEls.add(targetEl);
                         }
                     }
