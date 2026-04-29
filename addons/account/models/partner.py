@@ -918,11 +918,17 @@ class ResPartner(models.Model):
         if not vat:
             return
 
-        # Sometimes, the vat is specified with some whitespaces or dots.
-        normalized_vat = vat.replace(' ', '').replace('.', '')
+        # Sometimes, the VAT is specified with whitespaces, dots, or hyphens.
+        normalized_vat = vat.replace(' ', '').replace('.', '').replace('-', '')
         country_prefix = re.match('^[a-zA-Z]{2}|^', vat).group()
 
         criteria = [{'domain': [('vat', 'in', (normalized_vat, vat))]}]
+        if country_prefix.upper() == 'CH' and len(normalized_vat) >= 12:
+            ch_vat_without_lang = f'{normalized_vat[:12]}'
+            criteria += [{'domain': [('vat', 'ilike', ch_vat_without_lang)]}]
+            ch_vat_without_lang_formated = f'{normalized_vat[:3]}-{normalized_vat[3:6]}.{normalized_vat[6:9]}.{normalized_vat[9:12]}'
+            criteria += [{'domain': [('vat', 'ilike', ch_vat_without_lang_formated)]}]
+
         if country_prefix:
             criteria.append({
                 'domain': [
