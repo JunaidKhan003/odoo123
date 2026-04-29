@@ -2760,6 +2760,59 @@ class AccountEdiUBL(models.AbstractModel):
             AccountTax._import_retrieve_tax_from_price_include_exclude,
         ]
 
+    def _import_ubl_align_taxes(self, company, collected_values, tax_values_list):
+        # Determine unique countries from found taxes.
+        found_tax_countries = self.env['res.country']
+        for tv in tax_values_list:
+            if (tax := tv.get('tax')) and tax.country_id:
+                found_tax_countries |= tax.country_id
+
+        if len(found_tax_countries) == 1:
+            # Single country: if foreign, inject matching fiscal position so
+            # _validate_taxes_country sees a consistent tax_country_id.
+            tax_country = found_tax_countries
+            if (
+                tax_country != company.account_fiscal_country_id
+                and 'fiscal_position_id' not in collected_values['to_write']
+            ):
+                fiscal_position = company.fiscal_position_ids.filtered(
+                    lambda fp: fp.country_id == tax_country and fp.foreign_vat
+                )[:1]
+                if fiscal_position:
+                    collected_values['to_write']['fiscal_position_id'] = fiscal_position.id
+        elif len(found_tax_countries) > 1 and (target_country := company.account_fiscal_country_id):
+            # Mixed countries (e.g. domestic S-rate tax + foreign E-rate tax): normalize
+            # everything to the company fiscal country to avoid _validate_taxes_country failures.
+            for tv in tax_values_list:
+                if (tax := tv.get('tax')) and tax.country_id and tax.country_id != target_country:
+                    base_domain = [
+                        ('company_id', 'child_of', company.id),
+                        ('type_tax_use', '=', tv['type_tax_use']),
+                        ('amount_type', '=', tv['amount_type']),
+                        ('amount', '=', tv['amount']),
+                    ]
+                    # Prefer country-specific tax; fall back to country-neutral (country_id=False)
+                    # since many standard taxes are set up without a country restriction.
+                    domestic_tax = (
+                        self.env['account.tax'].search(
+                            base_domain + [('country_id', '=', target_country.id)],
+                            order='sequence, id',
+                            limit=1,
+                        )
+                        or self.env['account.tax'].search(
+                            base_domain + [('country_id', '=', False)],
+                            order='sequence, id',
+                            limit=1,
+                        )
+                    )
+                    if domestic_tax:
+                        tv['tax'] = domestic_tax
+                    else:
+                        tv.pop('tax', None)
+            # After normalizing taxes to domestic country, ensure no foreign fiscal position
+            # (from to_write or auto-computed from partner) makes tax_country_id foreign.
+            collected_values['to_write']['fiscal_position_id'] = False
+
     def _import_ubl_invoice_retrieve_taxes(self, collected_values):
         company = collected_values['company']
         logs = collected_values['logs']
@@ -2775,7 +2828,10 @@ class AccountEdiUBL(models.AbstractModel):
             search_plan=self._import_ubl_retrieve_taxes_search_plan(collected_values),
             company=company,
             tax_values_list=tax_values_list,
+            force_fiscal_position=True
         )
+
+        self._import_ubl_align_taxes(company, collected_values, tax_values_list)
 
         # Taxes at the document line level.
         for line_collected_values in lines_collected_values:
