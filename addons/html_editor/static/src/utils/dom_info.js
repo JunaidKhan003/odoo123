@@ -685,7 +685,7 @@ export function getDeepestEditablePosition(node, offset) {
     const nodeLevelAncestor =
         isTextNode(deepNode) && deepNode.parentElement === node
             ? deepNode
-            : closestElement(deepNode, (el) => el.parentElement === node);
+            : closestElement(deepNode, (el) => el.parentElement === node) || node;
 
     // The closest non-editable ancestor whose parent is editable.
     const closestNonEditable = closestElement(

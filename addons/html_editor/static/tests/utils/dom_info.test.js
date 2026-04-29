@@ -533,6 +533,23 @@ describe("getDeepestEditablePosition", () => {
         expect(getDeepestEditablePosition(p, 0)).toEqual([underline, 0]);
         expect(getDeepestEditablePosition(p, 1)).toEqual([underline, 1]);
     });
+
+    test("should get deepest editable position in the previous sibling when non-editable node has no deepest position", () => {
+        const [p] = insertTestHtml(
+            unformat(`
+                <p>
+                    <i>abc</i>
+                    <strong contenteditable="false">
+                        <img>
+                    </strong>
+                    <i>def</i>
+                </p>
+            `)
+        );
+        const abc = p.childNodes[0].firstChild;
+        const strong = p.childNodes[1];
+        expect(getDeepestEditablePosition(strong, 0)).toEqual([abc, 3]);
+    });
 });
 
 describe("isEmptyBlock", () => {
