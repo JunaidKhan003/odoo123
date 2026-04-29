@@ -1,0 +1,7 @@
+.o_whiteboard_buttons {
+    display: none !important;
+}
+
+:hover > .o_whiteboard_buttons {
+    display: flex !important;
+}
