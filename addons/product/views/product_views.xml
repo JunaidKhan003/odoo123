@@ -75,7 +75,7 @@
                             options="{'convert_to_webp': True, 'preview_image': 'image_128', 'size': [90, 90], 'zoom': True}"
                         />
                     </div>
-                    
+
                     <notebook>
                         <page string="General Information" name="general_information">
                             <group>
@@ -181,7 +181,12 @@
                                         context="{'product_id': product_variant_id if product_variant_count == 1 else False, 'product_ids': product_variant_ids, 'show_variant_name': product_variant_count > 1}"/>
                                 </group>
                                 <group name="extra_info" string="Extra Info">
-                                    <field name="product_tag_ids" widget="many2many_tags" context="{'product_template_id': id}"/>
+                                    <field
+                                        name="product_tag_ids"
+                                        widget="many2many_tags"
+                                        options="{'on_tag_click': 'open_form'}"
+                                        context="{'product_template_id': id}"
+                                    />
                                 </group>
                                 <group string="Short Description" name="description">
                                     <field colspan="2" name="description_sale" nolabel="1" placeholder="This note is added to sales orders and invoices."/>
@@ -464,8 +469,18 @@
                                     options="{'no_quick_create': True, 'on_tag_click': 'open_form'}"
                                     groups="uom.group_uom"
                                     context="{'product_id': id}"/>
-                                <field name="product_tag_ids" widget="many2many_tags" readonly="1"/>
-                                <field name="additional_product_tag_ids" widget="many2many_tags" context="{'product_variant_id': id}"/>
+                                <field
+                                    name="product_tag_ids"
+                                    widget="many2many_tags"
+                                    options="{'on_tag_click': 'open_form'}"
+                                    readonly="1"
+                                />
+                                <field
+                                    name="additional_product_tag_ids"
+                                    widget="many2many_tags"
+                                    options="{'on_tag_click': 'open_form'}"
+                                    context="{'product_variant_id': id}"
+                                />
                             </group>
                         </group>
                     </sheet>
@@ -619,6 +634,7 @@
                     <field
                         name="additional_product_tag_ids"
                         widget="many2many_tags"
+                        options="{'on_tag_click': 'open_form'}"
                         invisible="product_variant_count == 1"
                     />
                 </field>
