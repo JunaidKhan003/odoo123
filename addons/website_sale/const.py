@@ -1,6 +1,6 @@
 import re
 
-from odoo.tools.translate import LazyTranslate
+from odoo.tools import LazyTranslate
 
 _lt = LazyTranslate(__name__, default_lang="en_US")
 

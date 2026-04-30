@@ -5,7 +5,7 @@ import logging
 from odoo import http
 from odoo.exceptions import LockError
 from odoo.http import request
-from odoo.tools.translate import LazyTranslate
+from odoo.tools import LazyTranslate
 
 from odoo.addons.payment import utils as payment_utils
 

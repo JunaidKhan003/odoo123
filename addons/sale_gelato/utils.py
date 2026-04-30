@@ -4,8 +4,10 @@ import logging
 
 import requests
 
-from odoo import _
 from odoo.exceptions import UserError
+from odoo.tools import LazyTranslate
+
+_lt = LazyTranslate(__name__)
 
 _logger = logging.getLogger(__name__)
 
@@ -41,5 +43,5 @@ def make_request(api_key, subdomain, version, endpoint, payload=None, method="PO
             raise UserError(response_content.get("message", "")) from exc
     except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
         _logger.exception("Unable to reach endpoint at %s", url)
-        raise UserError(_("Could not establish the connection to the Gelato API.")) from exc
+        raise UserError(_lt("Could not establish the connection to the Gelato API.")) from exc
     return response.json()
