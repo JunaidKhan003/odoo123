@@ -59,11 +59,19 @@ export class CaptionPlugin extends Plugin {
                 }
             },
         ],
+<<<<<<< 9a80c32b0f8bbf534db21f9465f1cb19920d3eb4
         is_link_allowed_on_selection_predicates: () => {
             if (this.isLinkAllowedOnSelection()) {
                 return true;
             }
         },
+||||||| f2434aac74324a65ccd81aa18c7b0e8318e59fde
+        image_name_predicates: [this.getImageName.bind(this)],
+        link_compatible_selection_predicates: [this.isLinkAllowedOnSelection.bind(this)],
+=======
+        image_name_predicates: [this.getImageName.bind(this)],
+        link_compatible_selection_predicates: this.isLinkAllowedOnSelection.bind(this),
+>>>>>>> 410720137e6396f3751387edfff25e1d5ff4f1c3
         // Consider a <figure> element as empty if it only contains a
         // <figcaption> element (e.g. when its image has just been
         // removed).

@@ -403,7 +403,8 @@ export class LinkPlugin extends Plugin {
                     const selectionData = this.dependencies.selection.getSelectionData();
                     return (
                         selectionData.documentSelectionIsInEditable &&
-                        isHtmlContentSupported(selectionData.editableSelection)
+                        isHtmlContentSupported(selectionData.editableSelection) &&
+                        this.isLinkAllowedOnSelection()
                     );
                 },
             }
@@ -490,8 +491,17 @@ export class LinkPlugin extends Plugin {
     }
 
     isLinkAllowedOnSelection() {
+<<<<<<< 9a80c32b0f8bbf534db21f9465f1cb19920d3eb4
         if (this.checkPredicates("is_link_allowed_on_selection_predicates") ?? false) {
             return true;
+||||||| f2434aac74324a65ccd81aa18c7b0e8318e59fde
+        if (this.getResource("link_compatible_selection_predicates").some((p) => p())) {
+            return true;
+=======
+        const isLinkCompatible = this.checkPredicates("link_compatible_selection_predicates");
+        if (isLinkCompatible !== undefined) {
+            return isLinkCompatible;
+>>>>>>> 410720137e6396f3751387edfff25e1d5ff4f1c3
         }
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
         const targetedBlocks = targetedNodes.filter(isBlock);
@@ -555,7 +565,7 @@ export class LinkPlugin extends Plugin {
             linkElement = this.createLink(undefined, selection.textContent());
         }
 
-        const selectionTextContent = selection?.textContent();
+        const selectionTextContent = cleanZWChars(selection?.textContent());
         const isImage = !!findInSelection(selection, "img, .fa");
 
         const applyCallback = (params) => {
