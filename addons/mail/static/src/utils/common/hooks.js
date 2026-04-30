@@ -12,7 +12,6 @@ import { CallPermissionDeniedDialog } from "@mail/discuss/call/common/call_permi
 import { monitorAudio } from "@mail/utils/common/media_monitoring";
 import { browser } from "@web/core/browser/browser";
 import { OVERLAY_SYMBOL } from "@web/core/overlay/overlay_container";
-import { Deferred } from "@web/core/utils/concurrency";
 import { makeDraggableHook } from "@web/core/utils/draggable_hook_builder_owl";
 import { useService } from "@web/core/utils/hooks";
 
@@ -430,9 +429,10 @@ export function useMessageScrolling({
             }
             thread.scrollTop = messageScrollDirection === "top" ? "bottom" : undefined;
             if (thread.scrollTop === "bottom") {
-                state.startupDeferred = new Deferred();
-                await state.startupDeferred;
-                state.startupDeferred = null;
+                state.startupPromise = new Promise((resolve) => (state.resolveStartup = resolve));
+                await state.startupPromise;
+                state.startupPromise = null;
+                state.resolveStartup = null;
             }
             state.highlightedMessageId = message.id;
             state.initiated = false;
@@ -443,9 +443,16 @@ export function useMessageScrolling({
          * Deferred during highlight startup, i.e. highlight is initiated but isn't scrolling yet
          * Useful to set correct starting condition to initiate scroll to highlight, like scroll to bottom.
          */
-        startupDeferred: null,
-        /** Deferred during scrolling to highlight */
+        startupPromise: null,
+        /**
+         * Resolve function of startupPromise.
+         *
+         * @type {(value?: void) => void | null}
+         */
+        resolveStartup: null,
+        /** Promise during scrolling to highlight */
         scrollPromise: null,
+        scrollResolvers: null,
         /**
          * Scroll the element into view and expose a promise that will resolved
          * once the scroll is done.
@@ -453,20 +460,21 @@ export function useMessageScrolling({
          * @param {Element} el
          */
         scrollTo(el) {
-            state.scrollPromise?.resolve();
-            const scrollPromise = new Deferred();
-            state.scrollPromise = scrollPromise;
+            state.scrollResolvers?.resolve();
+            const scrollResolvers = Promise.withResolvers();
+            state.scrollPromise = scrollResolvers.promise;
+            state.scrollResolvers = scrollResolvers;
             if ("onscrollend" in window) {
-                document.addEventListener("scrollend", scrollPromise.resolve, {
+                document.addEventListener("scrollend", scrollResolvers.resolve, {
                     capture: true,
                     once: true,
                 });
             } else {
                 // To remove when safari will support the "scrollend" event.
-                setTimeout(scrollPromise.resolve, 250);
+                setTimeout(scrollResolvers.resolve, 250);
             }
             el.scrollIntoView({ behavior: "smooth", block: "center" });
-            return scrollPromise;
+            return scrollResolvers.promise;
         },
         highlightedMessageId: null,
     });
