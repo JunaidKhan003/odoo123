@@ -52,11 +52,6 @@ overridden by modules), because:
         <attribute name="class" add="o_three_quarter_height" separator=" "/>
     </xpath>
 </template>
-<template id="new_page_template_s_splash_intro"
-          inherit_id="website.s_splash_intro"
-          primary="True">
-    <xpath expr="//a[hasclass('o_scroll_button')]" position="replace"/>
-</template>
 <template id="new_page_template_s_company_team_spotlight"
           inherit_id="website.s_company_team_spotlight"
           primary="True">
