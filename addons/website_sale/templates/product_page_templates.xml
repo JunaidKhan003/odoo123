@@ -1533,39 +1533,38 @@
                 </tr>
             </t>
 
-            <t t-if="category_extra_fields">
-                <t t-foreach="category_extra_fields" t-as="extra_field">
-                    <t t-set="field_value" t-value="
-                        product_variant.sudo()[extra_field.name]
-                        if product_variant
-                        else product.sudo()[extra_field.name]
-                    "/>
-                    <tr t-if="field_value" t-att-data-extra-field-id="extra_field.id">
-                        <td t-attf-class="w-50 ps-0 pe-3 {{extra_field_last and is_accordion and 'border-bottom-0' or ''}}">
-                            <span t-out="extra_field.label"/>
-                        </td>
-                        <td t-attf-class="w-50 pe-0 text-muted text-end text-break {{extra_field_last and is_accordion and 'border-bottom-0' or ''}}">
-                            <t t-if="extra_field.field_id.ttype == 'binary'">
-                                <t t-if="product_variant">
-                                    <a target="_blank" t-attf-href="/web/content/product.product/#{product_variant.id}/#{extra_field.name}?download=1">
-                                        <i class="fa fa-file"/>
-                                    </a>
-                                </t>
-                                <t t-else="">
-                                    <a target="_blank" t-attf-href="/web/content/product.template/#{product.id}/#{extra_field.name}?download=1">
-                                        <i class="fa fa-file"/>
-                                    </a>
-                                </t>
-                            </t>
-                            <t t-elif="extra_field.field_id.ttype == 'float'">
-                                <span t-out="'%.2f' % field_value"/>
+            <t t-set="visible_extra_fields" t-value="category_extra_fields.filtered(lambda ef: product_variant.sudo()[ef.name] if product_variant else product.sudo()[ef.name])"/>
+            <t t-foreach="visible_extra_fields" t-as="extra_field">
+                <t t-set="field_value" t-value="
+                    product_variant.sudo()[extra_field.name]
+                    if product_variant
+                    else product.sudo()[extra_field.name]"
+                />
+                <tr t-att-data-extra-field-id="extra_field.id">
+                    <td t-attf-class="w-50 ps-0 pe-3 {{extra_field_last and is_accordion and 'border-bottom-0' or ''}}">
+                        <span t-out="extra_field.label"/>
+                    </td>
+                    <td t-attf-class="w-50 pe-0 text-muted text-end text-break {{extra_field_last and is_accordion and 'border-bottom-0' or ''}}">
+                        <t t-if="extra_field.field_id.ttype == 'binary'">
+                            <t t-if="product_variant">
+                                <a target="_blank" t-attf-href="/web/content/product.product/#{product_variant.id}/#{extra_field.name}?download=1">
+                                    <i class="fa fa-file"/>
+                                </a>
                             </t>
                             <t t-else="">
-                                <span t-out="field_value.name if extra_field.field_id.ttype == 'many2one' else field_value"/>
+                                <a target="_blank" t-attf-href="/web/content/product.template/#{product.id}/#{extra_field.name}?download=1">
+                                    <i class="fa fa-file"/>
+                                </a>
                             </t>
-                        </td>
-                    </tr>
-                </t>
+                        </t>
+                        <t t-elif="extra_field.field_id.ttype == 'float'">
+                            <span t-out="'%.2f' % field_value"/>
+                        </t>
+                        <t t-else="">
+                            <span t-out="field_value.name if extra_field.field_id.ttype == 'many2one' else field_value"/>
+                        </t>
+                    </td>
+                </tr>
             </t>
 
         </table>
