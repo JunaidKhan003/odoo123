@@ -104,3 +104,25 @@ class TestResourceCalendar(TransactionCase):
             '2019-05-31': False,
         }
         self.assertEqual(days, expected_res)
+
+    def test_attendance_intervals_expected_hours(self):
+        flexible_hours = self.env['resource.calendar'].create({
+            'name': 'Flexible Hours',
+            'hours_per_day': 8.1,
+            'full_time_required_hours': 40.5,
+            'flexible_hours': True,
+            'tz': 'UTC',
+        })
+
+        resource = self.env['resource.resource'].create({
+            'name': 'Wade Wilson',
+            'calendar_id': flexible_hours.id,
+            'tz': 'America/New_York', 
+        })
+
+        start_date = datetime(2025, 6, 2, 0, 0, 0).astimezone(pytz.UTC)
+        end_date = datetime(2025, 6, 7, 23, 59, 59).astimezone(pytz.UTC)
+
+        attendance_intervals = flexible_hours._attendance_intervals_batch(start_date, end_date, resource)
+
+        self.assertEqual(flexible_hours.full_time_required_hours, round(sum(interval[2].duration_hours for interval in attendance_intervals[0]._items), 2))
