@@ -838,6 +838,26 @@ class IrAttachment(models.Model):
                 ids.append(attachment.id)
         return ids
 
+    @api.model
+    def create_unique_batch(self, values_list):
+        """Batch wrapper for `create_unique` supporting in-batch references."""
+        ids = []
+        first_created_id = False
+        last_created_id = False
+        for values in values_list:
+            values = dict(values)
+            if values.get('res_id') == '__last_created_id__':
+                values['res_id'] = last_created_id
+            elif values.get('res_id') == '__first_created_id__':
+                values['res_id'] = first_created_id
+            created_ids = self.create_unique([values])
+            created_id = created_ids[0] if created_ids else False
+            ids.append(created_id)
+            if not first_created_id:
+                first_created_id = created_id
+            last_created_id = created_id
+        return ids
+
     def _generate_access_token(self):
         return str(uuid.uuid4())
 

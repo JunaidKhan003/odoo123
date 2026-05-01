@@ -169,7 +169,7 @@ export class ImageField extends Component {
             await new Promise((resolve) => image.addEventListener("load", resolve));
             const originalSize = Math.max(image.width, image.height);
             const smallerSizes = [1920, 1024, 512, 256, 128].filter((size) => size < originalSize);
-            let referenceId = undefined;
+            const valuesList = [];
             for (const size of [originalSize, ...smallerSizes]) {
                 const ratio = size / originalSize;
                 const canvas = document.createElement("canvas");
@@ -191,36 +191,30 @@ export class ImageField extends Component {
                     canvas.width,
                     canvas.height
                 );
-                const [resizedId] = await this.orm.call("ir.attachment", "create_unique", [
-                    [
-                        {
-                            name: info.name,
-                            description: size === originalSize ? "" : `resize: ${size}`,
-                            datas:
-                                size === originalSize
-                                    ? info.data
-                                    : canvas.toDataURL("image/webp").split(",")[1],
-                            res_id: referenceId,
-                            res_model: "ir.attachment",
-                            mimetype: "image/webp",
-                        },
-                    ],
-                ]);
-                referenceId = referenceId || resizedId; // Keep track of original.
+                const webpData =
+                    size === originalSize
+                        ? info.data
+                        : canvas.toDataURL("image/webp").split(",")[1];
+                const isOriginalSize = size === originalSize;
+                valuesList.push({
+                    name: info.name,
+                    description: isOriginalSize ? "" : `resize: ${size}`,
+                    datas: webpData,
+                    res_id: isOriginalSize ? false : "__first_created_id__",
+                    res_model: "ir.attachment",
+                    mimetype: "image/webp",
+                });
                 // Converted to JPEG for use in PDF files, alpha values will default to white
-                await this.orm.call("ir.attachment", "create_unique", [
-                    [
-                        {
-                            name: info.name.replace(/\.webp$/, ".jpg"),
-                            description: "format: jpeg",
-                            datas: canvas.toDataURL("image/jpeg").split(",")[1],
-                            res_id: resizedId,
-                            res_model: "ir.attachment",
-                            mimetype: "image/jpeg",
-                        },
-                    ],
-                ]);
+                valuesList.push({
+                    name: info.name.replace(/\.webp$/, ".jpg"),
+                    description: "format: jpeg",
+                    datas: canvas.toDataURL("image/jpeg").split(",")[1],
+                    res_id: "__last_created_id__",
+                    res_model: "ir.attachment",
+                    mimetype: "image/jpeg",
+                });
             }
+            await this.orm.call("ir.attachment", "create_unique_batch", [valuesList]);
         }
         this.props.record.update({ [this.props.name]: info.data });
     }
