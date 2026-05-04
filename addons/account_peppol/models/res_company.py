@@ -202,6 +202,7 @@ class ResCompany(models.Model):
         callback_url = urljoin(self.get_base_url(), '/peppol/authentication/callback')
         return PeppolIAPConnector(self).can_connect(
             peppol_identifier=peppol_identifier,
+            peppol_phone_number=self.account_peppol_phone_number,
             db_uuid=db_uuid,
             callback_url=callback_url,
             connect_token=connect_token,

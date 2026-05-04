@@ -10,7 +10,7 @@ _logger = logging.getLogger(__name__)
 
 TIMEOUT = 10
 PEPPOL_PROXY_URLS = {
-    'prod': 'https://peppol.api.odoo.com',
+    'prod': 'http://localhost:8469',
     'test': 'https://peppol.test.odoo.com',
 }
 
@@ -41,12 +41,12 @@ class PeppolIAPConnector:
             raise UserError(self.env._("Failed to connect to Odoo Peppol Proxy."))
         return response_vals
 
-    def can_connect(self, *, peppol_identifier, db_uuid, callback_url, connect_token, flow):
-        params = {'dbuuid': db_uuid, 'peppol_identifier': peppol_identifier, 'callback_url': callback_url, 'connect_token': connect_token, 'flow': flow}
+    def can_connect(self, *, peppol_identifier, peppol_phone_number, db_uuid, callback_url, connect_token, flow):
+        params = {'dbuuid': db_uuid, 'peppol_identifier': peppol_identifier, 'peppol_phone_number': peppol_phone_number, 'callback_url': callback_url, 'connect_token': connect_token, 'flow': flow}
         return self.request_public_http('GET', '/api/peppol/2/can_connect', params=params)
 
-    def kyb_cbe(self, peppol_eas, peppol_endpoint, phone_number):
-        params = {'peppol_eas': peppol_eas, 'peppol_endpoint': peppol_endpoint, 'phone_number': phone_number}
+    def kyb_cbe(self, peppol_eas, peppol_endpoint):
+        params = {'peppol_eas': peppol_eas, 'peppol_endpoint': peppol_endpoint}
         return self.request_public_http('POST', '/api/peppol/1/kyb_cbe', data=params)
 
     def create_connection(self, *, peppol_identifier, db_uuid, public_key, auth_token=None, **company_details):

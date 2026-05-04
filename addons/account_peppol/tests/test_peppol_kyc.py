@@ -35,7 +35,6 @@ class TestPeppolKYC(HttpCase):
             wizard = self.env['peppol.registration'].create({
                 'peppol_eas': eas,
                 'peppol_endpoint': endpoint,
-                'phone_number': '+32483123456',
                 'contact_email': 'yourcompany@example.com',
             })
             self.assertTrue(wizard.smp_registration)
@@ -61,7 +60,6 @@ class TestPeppolKYC(HttpCase):
             wizard = self.env['peppol.registration'].create({
                 'peppol_eas': '0208',
                 'peppol_endpoint': '0239843188',
-                'phone_number': '+32483123456',
                 'contact_email': 'yourcompany@example.com',
             })
             self.assertTrue(wizard.smp_registration)
@@ -109,7 +107,6 @@ class TestPeppolKYC(HttpCase):
             wizard = self.env['peppol.registration'].create({
                 'peppol_eas': '0208',
                 'peppol_endpoint': '0239843188',
-                'phone_number': '+32483123456',
                 'contact_email': 'yourcompany@example.com',
             })
             self.assertTrue(wizard.smp_registration)
@@ -133,7 +130,6 @@ class TestPeppolKYC(HttpCase):
         wizard = self.env['peppol.registration'].create({
             'peppol_eas': '0208',
             'peppol_endpoint': '0239843188',
-            'phone_number': '+32483123456',
             'contact_email': 'yourcompany@example.com',
         })
         with mock_lookup_not_found('0208:0239843188'):
