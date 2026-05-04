@@ -318,14 +318,20 @@ describe("font types", () => {
         expect(editor.editable.querySelector("p")).toHaveClass("small");
     });
 
-    test("Should not be able to change tag of `o_savable` element", async () => {
-        const { getEditor } = await setupHTMLBuilder(`<h1 class="o_savable">abcd</h1>`);
+    test("Should preserve content when changing font style on OE directive elements", async () => {
+        const { getEditor } = await setupHTMLBuilder(
+            `<h1 data-oe-model="ir.ui.view" data-oe-id="2715" data-oe-field="arch" data-oe-xpath="/t[1]/t[2]/div[1]/div[2]/div[1]/div[1]/header[1]/h1[2]">Heading</h1>`
+        );
         const editor = getEditor();
         const h1 = editor.editable.querySelector("h1");
         setSelection({ anchorNode: h1, anchorOffset: 0, focusOffset: 1 });
         await waitFor(".o-we-toolbar");
-        await expandToolbar();
-        expect(".o-we-toolbar .btn[name='font']").toHaveCount(0);
+        click(".o-we-toolbar .btn[name='font_type']");
+        await waitFor(".o_font_type_selector_menu");
+        click(".dropdown-item[name='h2']");
+        await waitForNone(".o_font_type_selector_menu");
+        expect(editor.editable.querySelector("h1")).toBe(null);
+        expect(editor.editable.querySelector("h2")).toHaveText("Heading");
     });
 
     test("should cleanup whitespace after last element removal", async () => {
