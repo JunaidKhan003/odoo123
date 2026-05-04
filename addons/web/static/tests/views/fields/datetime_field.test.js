@@ -1,4 +1,4 @@
-import { after, expect, queryFirst, test } from "@odoo/hoot";
+import { after, expect, press, queryFirst, test } from "@odoo/hoot";
 import {
     click,
     edit,
@@ -562,6 +562,28 @@ test("edit a datetime field in form view with show_seconds option", async () => 
     });
 });
 
+test("datetime field in form view with show_week_numbers option", async () => {
+    mockTimeZone(+2);
+
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        arch: /* xml */ `
+            <form>
+                <field name="datetime" widget="datetime" string="show_week_numbers as default"/>
+                <field name="datetime" widget="datetime" options="{'show_week_numbers': false}"  string="show_week_numbers as false"/>
+            </form>`,
+    });
+
+    await contains(".o_input:eq(0)").click();
+    await animationFrame();
+    expect(".o_week_number_cell").toHaveCount(6);
+
+    await contains(".o_input:eq(1)").click();
+    await animationFrame();
+    expect(".o_week_number_cell").toHaveCount(0);
+});
+
 test("datetime field (with widget) in kanban with show_time option", async () => {
     mockTimeZone(+2);
 
@@ -752,4 +774,86 @@ test("DateTimeField: placeholder", async () => {
         "placeholder",
         "mm yyyy dd hh:mm"
     );
+});
+
+test("datetime field keyboard navigation in form view", async () => {
+    mockTimeZone(+2); // UTC+2
+
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        resId: 1,
+        arch: `<form>
+            <field name="datetime"/>
+        </form>`,
+    });
+
+    await click(".o_field_datetime button");
+    await animationFrame();
+    expect(".o_datetime_picker").toHaveCount(1);
+    // Focus the datepicker
+    await press("ArrowDown");
+    await animationFrame();
+    expect(getPickerCell("8")[0]).toBeFocused();
+    // Go to previous month by going up
+    await press("ArrowUp");
+    await animationFrame();
+    await press("ArrowUp");
+    await animationFrame();
+    expect(getPickerCell("25")).toBeFocused();
+    // Go to previous month by previous button
+    await press("Shift+Tab");
+    await animationFrame();
+    await press("Shift+Tab");
+    await animationFrame();
+    await press("Shift+Tab");
+    await animationFrame();
+    expect(".o_previous").toBeFocused();
+    await press("Enter");
+    await animationFrame();
+    expect(".o_zoom_out").toHaveText("Dec 2016");
+    // Go to precision selector
+    await press("Tab");
+    await animationFrame();
+    await press("Tab");
+    await animationFrame();
+    expect(".o_zoom_out").toBeFocused();
+    // Go to month view
+    await press("Enter");
+    await animationFrame();
+    expect(".o_date_item_cell").toHaveCount(12);
+    expect(".o_highlighted").toHaveText("Dec");
+    // Go to year view
+    await press("Enter");
+    await animationFrame();
+    expect(".o_date_item_cell").toHaveCount(12);
+    expect(".o_highlighted").toHaveText("2016");
+    // Go back to days view
+    await press("Tab");
+    await animationFrame();
+    await press("Enter");
+    await animationFrame();
+    await press("Enter");
+    await animationFrame();
+    expect(getPickerCell("1")[0]).toBeFocused();
+    await press("ArrowRight");
+    await animationFrame();
+    await press("Control+Enter");
+    await animationFrame();
+    expect(".o_datetime_picker").toHaveCount(0);
+    expect(".o_field_widget[name=datetime] input").toHaveValue("12/02/2016 12:00:00");
+    // Open picker without click
+    await press("ArrowDown");
+    await animationFrame();
+    expect(".o_datetime_picker").toHaveCount(1);
+    await press("ArrowDown");
+    await animationFrame();
+    // Close picker with Escape
+    await press("Esc");
+    await animationFrame();
+    expect(".o_field_widget[name=datetime] input").toHaveValue("12/02/2016 12:00:00");
+    // Lose focus to test if the formatted text is displayed
+    await click(document.body);
+    await animationFrame();
+    expect(".o_field_widget[name=datetime] button").toHaveText("Dec 2, 2016, 12:00 PM");
 });
