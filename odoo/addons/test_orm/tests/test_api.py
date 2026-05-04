@@ -17,18 +17,6 @@ class TestAPI(SavepointCaseWithUserDemo):
 
         _load_partners_set(cls)
 
-    def assertIsRecordset(self, value, model):
-        self.assertIsInstance(value, models.BaseModel)
-        self.assertEqual(value._name, model)
-
-    def assertIsRecord(self, value, model):
-        self.assertIsRecordset(value, model)
-        self.assertTrue(len(value) <= 1)
-
-    def assertRecordsetIsNull(self, value, model):
-        self.assertIsRecordset(value, model)
-        self.assertFalse(value)
-
     @mute_logger('odoo.models')
     def test_search(self):
         partners = self.env['test_orm.partner'].search([('name', 'ilike', 'g'), ('id', 'in', self.partners.ids)])
