@@ -21,6 +21,10 @@ class AccountEdiUBL(models.AbstractModel):
     _inherit = 'account.edi.common'
     _description = "Base helpers for UBL"
 
+    @property
+    def python_class(self):
+        return AccountEdiUBL
+
     # -------------------------------------------------------------------------
     # BASE LINES HELPERS
     # -------------------------------------------------------------------------
