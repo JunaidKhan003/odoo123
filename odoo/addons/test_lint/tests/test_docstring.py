@@ -43,6 +43,7 @@ MODULES_TO_LINT = (
     'hr_livechat',
     'hr_timesheet',
     'im_livechat',
+    'mail',
     'planning',
     'planning_attendance',
     'planning_calendar',
