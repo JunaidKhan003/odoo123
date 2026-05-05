@@ -1071,7 +1071,7 @@ class DiscussChannel(models.Model):
             self.with_context(mail_post_autofollow_author_skip=True, mail_post_autofollow=False),
         ).message_post(message_type=message_type, **kwargs)
 
-    def _message_post_after_hook(self, message, msg_vals):
+    def _message_post_after_hook(self, message):
         # Automatically set the message posted by the current user as seen for themselves.
         if self.self_member_id and message.is_current_user_or_guest_author:
             self.self_member_id._set_last_seen_message(message, notify=False)
@@ -1091,7 +1091,7 @@ class DiscussChannel(models.Model):
                     p.user_ids.res_users_settings_id.channel_notifications != "no_notif"
                 )
             self._add_members(partners=to_invite)
-        return super()._message_post_after_hook(message, msg_vals)
+        return super()._message_post_after_hook(message)
 
     def _message_update_content(self, message, /, *, partner_ids=None, **kwargs):
         if partner_ids:

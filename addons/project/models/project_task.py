@@ -1708,7 +1708,7 @@ class ProjectTask(models.Model):
             headers['X-Odoo-Tags'] = ','.join(self.tag_ids.mapped('name'))
         return headers
 
-    def _message_post_after_hook(self, message, msg_vals):
+    def _message_post_after_hook(self, message):
         if message.attachment_ids and not self.displayed_image_id:
             image_attachments = message.attachment_ids.filtered(lambda a: a.mimetype == 'image')
             if image_attachments:
@@ -1719,11 +1719,11 @@ class ProjectTask(models.Model):
            not self.description
            and message.subtype_id == self._creation_subtype()
            and self.partner_id == message.author_id
-           and msg_vals['message_type'] == 'email'
-           and msg_vals.get('body')
+           and message.message_type == 'email'
+           and message.body  # TDE FIXME: use html empty
         ):
             # Remove the signature from the email body
-            source_html = msg_vals.get('body')
+            source_html = message.body
             doc = html.fromstring(source_html)
 
             signature_xpath = (
@@ -1738,7 +1738,7 @@ class ProjectTask(models.Model):
             cleaned_html = html.tostring(doc, encoding='unicode').strip()
             self.description = html_sanitize(cleaned_html)
 
-        return super()._message_post_after_hook(message, msg_vals)
+        return super()._message_post_after_hook(message)
 
     def _get_projects_to_make_billable_domain(self, additional_domain=None):
         return Domain('partner_id', '!=', False) & Domain(additional_domain or Domain.TRUE)

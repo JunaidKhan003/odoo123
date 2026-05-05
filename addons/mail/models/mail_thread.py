@@ -2392,11 +2392,11 @@ class MailThread(models.AbstractModel):
             if real_author and not real_author.partner_share:
                 self._message_subscribe(partner_ids=[real_author.id])
 
-        self._message_post_after_hook(new_message, msg_values)
+        self._message_post_after_hook(new_message)
         self._notify_thread(new_message, **notif_kwargs)
         return new_message
 
-    def _message_post_after_hook(self, message, msg_values):
+    def _message_post_after_hook(self, message):
         """ Hook to add custom behavior after having posted the message. Both
         message and computed value are given, to try to lessen query count by
         using already-computed values instead of having to rebrowse things. """

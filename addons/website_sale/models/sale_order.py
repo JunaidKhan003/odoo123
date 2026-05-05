@@ -829,11 +829,11 @@ class SaleOrder(models.Model):
             ]).cart_recovery_email_sent = True
         return super()._message_mail_after_hook(mails)
 
-    def _message_post_after_hook(self, message, msg_vals):
+    def _message_post_after_hook(self, message):
         # After sending recovery cart emails, update orders to avoid sending it again
         if self.env.context.get("website_sale_send_recovery_email"):
             self.cart_recovery_email_sent = True
-        return super()._message_post_after_hook(message, msg_vals)
+        return super()._message_post_after_hook(message)
 
     def _notify_get_recipients_groups(self, message, model_description):
         # In case of cart recovery email, update link to redirect directly

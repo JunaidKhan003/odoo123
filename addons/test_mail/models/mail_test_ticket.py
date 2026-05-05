@@ -172,7 +172,7 @@ class MailTestTicketPartner(models.Model):
         default='open', tracking=10)
     state_template_id = fields.Many2one('mail.template')
 
-    def _message_post_after_hook(self, message, msg_vals):
+    def _message_post_after_hook(self, message):
         if self.email_from and not self.customer_id:
             # we consider that posting a message with a specified recipient (not a follower, a specific one)
             # on a document without customer means that it was created through the chatter using
@@ -188,7 +188,7 @@ class MailTestTicketPartner(models.Model):
                 self.search([
                     ('customer_id', '=', False), email_domain,
                 ]).write({'customer_id': new_partner[0].id})
-        return super()._message_post_after_hook(message, msg_vals)
+        return super()._message_post_after_hook(message)
 
     def _creation_subtype(self):
         if self.state == 'new':
