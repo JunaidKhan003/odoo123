@@ -3391,7 +3391,7 @@ class MailThread(models.AbstractModel):
                 'notification_parameters': json.dumps(kwargs),
             })
 
-        recipients_data = self._notify_get_recipients(message, msg_vals=False, **kwargs)
+        recipients_data = self._notify_get_recipients(message, **kwargs)
         # cache data fetched by manual query to avoid extra queries when reading user.partner_id
         uid2pid = {r['uid']: r['id'] for r in recipients_data if r['id'] and r['uid']}
         users = self.env['res.users'].browse(uid2pid)
