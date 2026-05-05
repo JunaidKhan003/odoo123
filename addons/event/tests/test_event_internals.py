@@ -950,7 +950,8 @@ class TestEventRegistrationPhone(EventCase):
         reg_form = Form(self.env['event.registration'])
         reg_form.event_id = event
         reg_form.phone = '7200000000'
-        self.assertEqual(reg_form.phone, '+917200000000')
+        reg = reg_form.save()
+        self.assertEqual(reg.phone, '+917200000000')
 
     @users('user_eventregistrationdesk')
     def test_registration_phone_format(self):

@@ -227,12 +227,6 @@ class EventRegistration(models.Model):
         if self.event_ticket_id and self.event_id != self.event_ticket_id.event_id:
             self.event_ticket_id = False
 
-    @api.onchange('phone', 'event_id', 'partner_id')
-    def _onchange_phone_validation(self):
-        if self.phone:
-            country = self.partner_id.country_id or self.event_id.country_id or self.env.company.country_id
-            self.phone = self._phone_format(fname='phone', country=country) or self.phone
-
     @api.model
     def register_attendee(self, barcode, event_id):
         attendee = self.search([('barcode', '=', barcode)], limit=1)
