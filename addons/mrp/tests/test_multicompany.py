@@ -339,3 +339,53 @@ class TestMrpMulticompany(common.TransactionCase):
         self.assertFalse(bom_report["docs"][0]["availability_delay"])
         self.assertEqual("unavailable", bom_overview["lines"]["availability_state"])
         self.assertEqual("unavailable", bom_report["docs"][0]["availability_state"])
+    
+    def test_bom_leak(self):
+        """
+        Checks that the kit search filters out companies that are not selected
+        Scenario:
+        - Product is global (visible to all companies).
+        - Company A: Normal BoM (Manufacture). Stock = 50, Components = 0 units
+        - Company B: Phantom BoM (Kit). Stock = 100 
+        - Company B's Kit BoM should not override Company A's stock calculation.
+        """
+        test_product = self.env['product.product'].create({
+            'name': 'Test Product',
+            'type': "product",
+            "company_id": False
+        })
+        test_product.categ_id.property_cost_method = 'average'
+        test_product.categ_id.property_valuation = 'real_time'
+
+        # company A set up
+        self.env['mrp.bom'].with_company(self.company_a).create({
+            'product_tmpl_id': test_product.product_tmpl_id.id,
+            'company_id': self.company_a.id,
+            'type': 'normal',
+        })
+
+        self.env['stock.quant'].with_company(self.company_a)._update_available_quantity(
+            test_product, self.stock_location_a, 50
+        )
+        test_product.with_company(self.company_a).standard_price = 10.0
+
+        # company B set up
+        component_b = self.env['product.product'].create({
+            'name': 'Comp B',
+            'company_id': self.company_b.id,
+        })
+        self.env['mrp.bom'].with_company(self.company_b).create({
+            'product_tmpl_id': test_product.product_tmpl_id.id,
+            'company_id': self.company_b.id,
+            'type': 'phantom',
+            'bom_line_ids': [Command.create({
+                'product_id': component_b.id,
+                'product_qty': 1,
+            })]
+        })
+        self.env['stock.quant'].with_company(self.company_b)._update_available_quantity(
+            component_b, self.stock_location_b, 100
+        )
+
+        product_in_a = test_product.with_user(self.user_a).with_company(self.company_a)
+        self.assertEqual(product_in_a.qty_available, 50.0, "Valuation-triggered sudo should not leak Company B's Kit BoM into Company A's report.")
