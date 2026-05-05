@@ -77,6 +77,10 @@ patch(PosOrder.prototype, {
         }
         return super.setPartner(...arguments);
     },
+    removeOrderline(line, deep = true) {
+        super.removeOrderline(...arguments);
+        this.cleanCourses();
+    },
     cleanCourses() {
         if (!this.hasCourses()) {
             return;
