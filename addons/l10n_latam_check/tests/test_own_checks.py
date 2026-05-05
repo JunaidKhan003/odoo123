@@ -94,14 +94,21 @@ class TestOwnChecks(L10nLatamCheckTest):
         self.assertEqual(payment.amount, 120)
 
     def test_invoice_status_after_voided_check(self):
+        ar_doc_type = self.env.ref('l10n_ar.dc_liq_uci_a', raise_if_not_found=False)
+        latam_document_vals = {}
+        if ar_doc_type:
+            latam_document_vals = {
+                'l10n_latam_document_type_id': ar_doc_type.id,
+                'l10n_latam_document_number': '0001-00001',
+            }
+
         invoice = self._create_invoice(
             company_id=self.company_data_3['company'].id,
             partner_id=self.partner_a.id,
             invoice_line_ids=[self._prepare_invoice_line(price_unit=100, product_id=self.product_a)],
             move_type='in_invoice',
-            l10n_latam_document_type_id=self.env.ref('l10n_ar.dc_liq_uci_a'),
-            l10n_latam_document_number="001-00001",
-            post=True
+            post=True,
+            **latam_document_vals
         )
 
         payment_method_line = self.bank_journal._get_available_payment_method_lines('outbound').filtered_domain([('code', '=', 'own_checks')])[:1]
