@@ -389,11 +389,12 @@ class ResourceCalendar(models.Model):
 
                     calendar = resource_calendars[resource] if resource else self
 
-                    full_time_required_hours = calendar.full_time_required_hours
+                    full_time_required_hours = round(calendar.full_time_required_hours, 2)
                     max_hours_per_day = calendar.hours_per_day
 
                     intervals = []
                     current_start_day = start_date
+                    recorded_hours = 0
 
                     while current_start_day <= end_date:
                         current_end_of_week = current_start_day + timedelta(days=6)
@@ -401,7 +402,7 @@ class ResourceCalendar(models.Model):
                         week_start = max(current_start_day, start_date)
                         week_end = min(current_end_of_week, end_date)
 
-                        if current_start_day < start_date:
+                        if current_start_day <= start_date:
                             prior_days = (start_date - current_start_day).days
                             prior_hours = min(full_time_required_hours, max_hours_per_day * prior_days)
                         else:
@@ -412,13 +413,14 @@ class ResourceCalendar(models.Model):
 
                         current_day = week_start
                         while current_day <= week_end:
-                            if remaining_hours > 0:
+                            if remaining_hours > 0 and round(recorded_hours, 2) < full_time_required_hours:
                                 day_start = tz.localize(datetime.combine(current_day, time.min))
                                 day_end = tz.localize(datetime.combine(current_day, time.max))
                                 day_period_start = max(start_datetime, day_start)
                                 day_period_end = min(end_datetime, day_end)
                                 allocate_hours = min(max_hours_per_day, remaining_hours, (day_period_end - day_period_start).total_seconds() / 3600)
                                 remaining_hours -= allocate_hours
+                                recorded_hours += allocate_hours
 
                                 # Create interval centered at 12:00 PM (or as close as possible)
                                 midpoint = tz.localize(datetime.combine(current_day, time(12, 0)))
