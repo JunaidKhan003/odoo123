@@ -170,7 +170,6 @@ class TestPeppolParticipant(TransactionCase):
 
         wizard.write({
             'contact_email': "turlututu@tsointsoin",
-            'phone_number': "+3236656565",
             'peppol_eas': '0208',
             'peppol_endpoint': '0239843188',
         })
@@ -235,7 +234,6 @@ class TestPeppolParticipant(TransactionCase):
             'use_parent_connection_selection': 'use_self',
             'peppol_eas': False,
             'peppol_endpoint': False,
-            'phone_number': False,
             'contact_email': False,
         }])
 
@@ -391,7 +389,6 @@ class TestPeppolParticipant(TransactionCase):
             wizard = self.env['peppol.registration'].create({
                 'peppol_eas': '0088',
                 'peppol_endpoint': '88888888888',
-                'phone_number': '+32483123456',
                 'contact_email': 'yourcompany@test.example.com',
             })
             wizard.button_register_peppol_participant()
