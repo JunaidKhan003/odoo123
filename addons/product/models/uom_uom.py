@@ -28,3 +28,13 @@ class UomUom(models.Model):
             'view_id': self.env.ref('product.product_uom_list_view').id,
             'domain': [('uom_id', '=', self.id)],
         }
+
+    def action_view_packaging_barcodes(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('product.product_uom_action_view_list')
+        action['domain'] = [('product_id', 'in', self.env.context.get('product_ids')), ('uom_id', '=', self.id)]
+        action['context'] = {
+            **self.env.context,
+            'uom_ids': self.ids,
+        }
+        return action

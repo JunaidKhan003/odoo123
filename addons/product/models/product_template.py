@@ -921,6 +921,16 @@ class ProductTemplate(models.Model):
             )
         }
 
+    def action_view_packaging_barcodes(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('product.product_uom_action_view_list')
+        action['domain'] = [('product_id', 'in', self.product_variant_ids.ids)]
+        action['context'] = {
+            'product_ids': self.product_variant_ids.ids,
+            'uom_ids': self.uom_ids.ids,
+        }
+        return action
+
     #=== BUSINESS METHODS ===#
 
     def _get_product_price_context(self, combination):
