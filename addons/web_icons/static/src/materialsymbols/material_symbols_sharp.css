@@ -1,0 +1,6 @@
+@font-face {
+    font-family: 'material_symbols_sharp';
+    src: url('/web_icons/static/src/fonts/ms_subset_sharp.woff2') format('woff2'),
+         url('/web_icons/static/src/materialsymbols/MaterialSymbolsSharp_wgth-400_opsz-24.woff2') format('woff2');
+    font-style: normal;
+}
