@@ -18,8 +18,6 @@ $ms-size-multiplier: 1.214285; // Compensate pictogram's inner spacing
     font-family: var(--icon-font-family, #{$ms-font-family});
     font-style: normal;
     font-size: var(--oi-font-size, #{$default-icon-size});
-    font-variation-settings: "FILL" var(--o-mi-fill, 0), "opsz" 24;
-    font-weight: 400 !important;
     line-height: 1;
     letter-spacing: normal;
     text-transform: none;
@@ -42,10 +40,20 @@ $ms-size-multiplier: 1.214285; // Compensate pictogram's inner spacing
     }
 }
 
-@mixin icon-content($icon-name) {
+@mixin icon-content($icon-name, $filled: false) {
     &::before {
-        content: $icon-name;
+        content: if($filled,
+            map-get($icon-pua-map-filled, $icon-name),
+            map-get($icon-pua-map, $icon-name)
+        );
     }
+}
+
+// Toggle the Material Symbols fill axis.
+// Apply alongside the base icon class to switch to the filled / solid variant.
+//   <span class="oi oi-filled" data-icon="favorite"></span>
+.oi-filled {
+    --o-mi-fill: 1;
 }
 
 @mixin rotate($degrees) {
@@ -478,8 +486,7 @@ $ms-rtl-icons:
 
 .oi-voip {
     @include material-icon-base;
-    @include icon-content("tty");
-    --o-ms-fill: 1;
+    @include icon-content("tty", $filled: true);
 }
 
 .oi-search {
@@ -694,20 +701,17 @@ $ms-rtl-icons:
 
 .oi-user {
     @include material-icon-base;
-    @include icon-content("person");
-    --o-ms-fill: 1;
+    @include icon-content("person", $filled: true);
 }
 
 .oi-user-plus {
     @include material-icon-base;
-    @include icon-content("person_add");
-    --o-mi-fill: 1;
+    @include icon-content("person_add", $filled: true);
 }
 
 .oi-users {
     @include material-icon-base;
-    @include icon-content("group");
-    --o-mi-fill: 1;
+    @include icon-content("group", $filled: true);
 }
 
 .oi-ellipsis-h {
@@ -775,8 +779,7 @@ $ms-rtl-icons:
 }
 
 .fa-address-book {
-    @include icon-content("contact_page");
-    --o-mi-fill: 1;
+    @include icon-content("contact_page", $filled: true);
 }
 
 .fa-address-book-o {
@@ -785,8 +788,7 @@ $ms-rtl-icons:
 
 .fa-address-card,
 .fa-vcard {
-    @include icon-content("contact_mail");
-    --o-mi-fill: 1;
+    @include icon-content("contact_mail", $filled: true);
 }
 
 .fa-address-card-o,
@@ -893,13 +895,11 @@ $ms-rtl-icons:
 }
 
 .fa-arrow-circle-down {
-    @include icon-content("arrow_circle_down");
-    --o-mi-fill: 1;
+    @include icon-content("arrow_circle_down", $filled: true);
 }
 
 .fa-arrow-circle-left {
-    @include icon-content("arrow_circle_left");
-    --o-mi-fill: 1;
+    @include icon-content("arrow_circle_left", $filled: true);
 }
 
 .fa-arrow-circle-o-down {
@@ -919,13 +919,11 @@ $ms-rtl-icons:
 }
 
 .fa-arrow-circle-right {
-    @include icon-content("arrow_circle_right");
-    --o-mi-fill: 1;
+    @include icon-content("arrow_circle_right", $filled: true);
 }
 
 .fa-arrow-circle-up {
-    @include icon-content("arrow_circle_up");
-    --o-mi-fill: 1;
+    @include icon-content("arrow_circle_up", $filled: true);
 }
 
 .fa-arrow-down {
@@ -1071,8 +1069,7 @@ $ms-rtl-icons:
 }
 
 .fa-bell {
-    @include icon-content("notifications");
-    --o-mi-fill: 1;
+    @include icon-content("notifications", $filled: true);
 }
 
 .fa-bell-o {
@@ -1080,8 +1077,7 @@ $ms-rtl-icons:
 }
 
 .fa-bell-slash {
-    @include icon-content("notifications_off");
-    --o-mi-fill: 1;
+    @include icon-content("notifications_off", $filled: true);
 }
 
 .fa-bell-slash-o {
@@ -1152,8 +1148,7 @@ $ms-rtl-icons:
 }
 
 .fa-bookmark {
-    @include icon-content("bookmark");
-    --o-mi-fill: 1;
+    @include icon-content("bookmark", $filled: true);
 }
 
 .fa-bookmark-o {
@@ -1173,8 +1168,7 @@ $ms-rtl-icons:
 }
 
 .fa-building {
-    @include icon-content("business");
-    --o-mi-fill: 1;
+    @include icon-content("business", $filled: true);
 }
 
 .fa-building-o {
@@ -1208,8 +1202,7 @@ $ms-rtl-icons:
 }
 
 .fa-calendar {
-    @include icon-content("calendar_today");
-    --o-mi-fill: 1;
+    @include icon-content("calendar_today", $filled: true);
 }
 
 .fa-calendar-check-o {
@@ -1347,8 +1340,7 @@ $ms-rtl-icons:
 }
 
 .fa-check-circle {
-    @include icon-content("check_circle");
-    --o-mi-fill: 1;
+    @include icon-content("check_circle", $filled: true);
 }
 
 .fa-check-circle-o {
@@ -1356,8 +1348,7 @@ $ms-rtl-icons:
 }
 
 .fa-check-square {
-    @include icon-content("check_box");
-    --o-mi-fill: 1;
+    @include icon-content("check_box", $filled: true);
 }
 
 .fa-check-square-o {
@@ -1365,23 +1356,19 @@ $ms-rtl-icons:
 }
 
 .fa-chevron-circle-down {
-    @include icon-content("expand_circle_down");
-    --o-mi-fill: 1;
+    @include icon-content("expand_circle_down", $filled: true);
 }
 
 .fa-chevron-circle-left {
-    @include icon-content("arrow_circle_left");
-    --o-mi-fill: 1;
+    @include icon-content("arrow_circle_left", $filled: true);
 }
 
 .fa-chevron-circle-right {
-    @include icon-content("arrow_circle_right");
-    --o-mi-fill: 1;
+    @include icon-content("arrow_circle_right", $filled: true);
 }
 
 .fa-chevron-circle-up {
-    @include icon-content("expand_circle_up");
-    --o-mi-fill: 1;
+    @include icon-content("expand_circle_up", $filled: true);
 }
 
 .fa-chevron-down {
@@ -1410,8 +1397,7 @@ $ms-rtl-icons:
 }
 
 .fa-circle {
-    @include icon-content("circle");
-    --o-mi-fill: 1;
+    @include icon-content("circle", $filled: true);
 }
 
 .fa-circle-o {
@@ -1487,8 +1473,7 @@ $ms-rtl-icons:
 
 .fa-cog,
 .fa-gear {
-    @include icon-content("settings");
-    --o-mi-fill: 1;
+    @include icon-content("settings", $filled: true);
 }
 
 .fa-cogs,
@@ -1501,8 +1486,7 @@ $ms-rtl-icons:
 }
 
 .fa-comment {
-    @include icon-content("chat_bubble");
-    --o-mi-fill: 1;
+    @include icon-content("chat_bubble", $filled: true);
 }
 
 .fa-comment-o {
@@ -1510,8 +1494,7 @@ $ms-rtl-icons:
 }
 
 .fa-commenting {
-    @include icon-content("mode_comment");
-    --o-mi-fill: 1;
+    @include icon-content("mode_comment", $filled: true);
 }
 
 .fa-commenting-o {
@@ -1519,8 +1502,7 @@ $ms-rtl-icons:
 }
 
 .fa-comments {
-    @include icon-content("forum");
-    --o-mi-fill: 1;
+    @include icon-content("forum", $filled: true);
 }
 
 .fa-comments-o {
@@ -1665,8 +1647,7 @@ $ms-rtl-icons:
 
 .fa-drivers-license,
 .fa-id-card {
-    @include icon-content("badge");
-    --o-mi-fill: 1;
+    @include icon-content("badge", $filled: true);
 }
 
 .fa-drivers-license-o,
@@ -1690,8 +1671,7 @@ $ms-rtl-icons:
 }
 
 .fa-edit {
-    @include icon-content("edit");
-    --o-mi-fill: 1;
+    @include icon-content("edit", $filled: true);
 }
 
 .fa-eercast {
@@ -1718,8 +1698,7 @@ $ms-rtl-icons:
 }
 
 .fa-envelope {
-    @include icon-content("mail");
-    --o-mi-fill: 1;
+    @include icon-content("mail", $filled: true);
 }
 
 .fa-envelope-o {
@@ -1727,8 +1706,7 @@ $ms-rtl-icons:
 }
 
 .fa-envelope-open {
-    @include icon-content("drafts");
-    --o-mi-fill: 1;
+    @include icon-content("drafts", $filled: true);
 }
 
 .fa-envelope-open-o {
@@ -1736,8 +1714,7 @@ $ms-rtl-icons:
 }
 
 .fa-envelope-square {
-    @include icon-content("mail");
-    --o-mi-fill: 1;
+    @include icon-content("mail", $filled: true);
 }
 
 .fa-envira {
@@ -1853,8 +1830,7 @@ $ms-rtl-icons:
 }
 
 .fa-file {
-    @include icon-content("description");
-    --o-mi-fill: 1;
+    @include icon-content("description", $filled: true);
 }
 
 .fa-file-archive-o,
@@ -1899,8 +1875,7 @@ $ms-rtl-icons:
 }
 
 .fa-file-text {
-    @include icon-content("article");
-    --o-mi-fill: 1;
+    @include icon-content("article", $filled: true);
 }
 
 .fa-file-text-o {
@@ -1916,8 +1891,7 @@ $ms-rtl-icons:
 }
 
 .fa-filter {
-    @include icon-content("filter_alt");
-    --o-mi-fill: 1;
+    @include icon-content("filter_alt", $filled: true);
 }
 
 .fa-fire {
@@ -1939,8 +1913,7 @@ $ms-rtl-icons:
 }
 
 .fa-flag {
-    @include icon-content("flag");
-    --o-mi-fill: 1;
+    @include icon-content("flag", $filled: true);
 }
 
 .fa-flag-checkered {
@@ -1966,8 +1939,7 @@ $ms-rtl-icons:
 }
 
 .fa-folder {
-    @include icon-content("folder");
-    --o-mi-fill: 1;
+    @include icon-content("folder", $filled: true);
 }
 
 .fa-folder-o {
@@ -1975,8 +1947,7 @@ $ms-rtl-icons:
 }
 
 .fa-folder-open {
-    @include icon-content("folder_open");
-    --o-mi-fill: 1;
+    @include icon-content("folder_open", $filled: true);
 }
 
 .fa-folder-open-o {
@@ -2153,8 +2124,7 @@ $ms-rtl-icons:
 
 .fa-group,
 .fa-users {
-    @include icon-content("group");
-    --o-mi-fill: 1;
+    @include icon-content("group", $filled: true);
 }
 
 .fa-h-square {
@@ -2239,8 +2209,7 @@ $ms-rtl-icons:
 }
 
 .fa-heart {
-    @include icon-content("favorite");
-    --o-mi-fill: 1;
+    @include icon-content("favorite", $filled: true);
 }
 
 .fa-heart-o {
@@ -2639,8 +2608,7 @@ $ms-rtl-icons:
 }
 
 .fa-minus-square {
-    @include icon-content("indeterminate_check_box");
-    --o-mi-fill: 1;
+    @include icon-content("indeterminate_check_box", $filled: true);
 }
 
 .fa-minus-square-o {
@@ -2740,8 +2708,7 @@ $ms-rtl-icons:
 
 .fa-paper-plane,
 .fa-send {
-    @include icon-content("send");
-    --o-mi-fill: 1;
+    @include icon-content("send", $filled: true);
 }
 
 .fa-paper-plane-o,
@@ -2766,8 +2733,7 @@ $ms-rtl-icons:
 }
 
 .fa-pause-circle {
-    @include icon-content("pause_circle");
-    --o-mi-fill: 1;
+    @include icon-content("pause_circle", $filled: true);
 }
 
 .fa-pause-circle-o {
@@ -2784,13 +2750,11 @@ $ms-rtl-icons:
 }
 
 .fa-pencil {
-    @include icon-content("edit");
-    --o-mi-fill: 1;
+    @include icon-content("edit", $filled: true);
 }
 
 .fa-pencil-square {
-    @include icon-content("edit_square");
-    --o-mi-fill: 1;
+    @include icon-content("edit_square", $filled: true);
 }
 
 .fa-pencil-square-o {
@@ -2803,13 +2767,11 @@ $ms-rtl-icons:
 }
 
 .fa-phone {
-    @include icon-content("phone");
-    --o-mi-fill: 1;
+    @include icon-content("phone", $filled: true);
 }
 
 .fa-phone-square {
-    @include icon-content("phone");
-    --o-mi-fill: 1;
+    @include icon-content("phone", $filled: true);
 }
 
 .fa-pie-chart {
@@ -2855,8 +2817,7 @@ $ms-rtl-icons:
 }
 
 .fa-play-circle {
-    @include icon-content("play_circle");
-    --o-mi-fill: 1;
+    @include icon-content("play_circle", $filled: true);
 }
 
 .fa-play-circle-o {
@@ -2876,8 +2837,7 @@ $ms-rtl-icons:
 }
 
 .fa-plus-square {
-    @include icon-content("add_box");
-    --o-mi-fill: 1;
+    @include icon-content("add_box", $filled: true);
 }
 
 .fa-plus-square-o {
@@ -3231,8 +3191,7 @@ $ms-rtl-icons:
 }
 
 .fa-square {
-    @include icon-content("square");
-    --o-mi-fill: 1;
+    @include icon-content("square", $filled: true);
 }
 
 .fa-square-o {
@@ -3250,8 +3209,7 @@ $ms-rtl-icons:
 }
 
 .fa-star {
-    @include icon-content("star");
-    --o-mi-fill: 1;
+    @include icon-content("star", $filled: true);
 }
 
 .fa-star-half {
@@ -3291,8 +3249,7 @@ $ms-rtl-icons:
 }
 
 .fa-sticky-note {
-    @include icon-content("sticky_note_2");
-    --o-mi-fill: 1;
+    @include icon-content("sticky_note_2", $filled: true);
 }
 
 .fa-sticky-note-o {
@@ -3304,8 +3261,7 @@ $ms-rtl-icons:
 }
 
 .fa-stop-circle {
-    @include icon-content("stop_circle");
-    --o-mi-fill: 1;
+    @include icon-content("stop_circle", $filled: true);
 }
 
 .fa-stop-circle-o {
@@ -3450,8 +3406,7 @@ $ms-rtl-icons:
 }
 
 .fa-thumbs-down {
-    @include icon-content("thumb_down");
-    --o-mi-fill: 1;
+    @include icon-content("thumb_down", $filled: true);
 }
 
 .fa-thumbs-o-down {
@@ -3463,8 +3418,7 @@ $ms-rtl-icons:
 }
 
 .fa-thumbs-up {
-    @include icon-content("thumb_up");
-    --o-mi-fill: 1;
+    @include icon-content("thumb_up", $filled: true);
 }
 
 .fa-ticket {
@@ -3472,8 +3426,7 @@ $ms-rtl-icons:
 }
 
 .fa-times-circle {
-    @include icon-content("cancel");
-    --o-mi-fill: 1;
+    @include icon-content("cancel", $filled: true);
 }
 
 .fa-times-circle-o {
@@ -3482,8 +3435,7 @@ $ms-rtl-icons:
 
 .fa-times-rectangle,
 .fa-window-close {
-    @include icon-content("cancel");
-    --o-mi-fill: 1;
+    @include icon-content("cancel", $filled: true);
 }
 
 .fa-times-rectangle-o,
@@ -3517,8 +3469,7 @@ $ms-rtl-icons:
 }
 
 .fa-trash {
-    @include icon-content("delete");
-    --o-mi-fill: 1;
+    @include icon-content("delete", $filled: true);
 }
 
 .fa-trash-o {
@@ -3540,8 +3491,7 @@ $ms-rtl-icons:
 }
 
 .fa-trophy {
-    @include icon-content("trophy");
-    --o-mi-fill: 1;
+    @include icon-content("trophy", $filled: true);
 }
 
 .fa-truck {
@@ -3611,13 +3561,11 @@ $ms-rtl-icons:
 }
 
 .fa-user {
-    @include icon-content("person");
-    --o-mi-fill: 1;
+    @include icon-content("person", $filled: true);
 }
 
 .fa-user-circle {
-    @include icon-content("account_circle");
-    --o-mi-fill: 1;
+    @include icon-content("account_circle", $filled: true);
 }
 
 .fa-user-circle-o {
@@ -3633,8 +3581,7 @@ $ms-rtl-icons:
 }
 
 .fa-user-plus {
-    @include icon-content("person_add");
-    --o-mi-fill: 1;
+    @include icon-content("person_add", $filled: true);
 }
 
 .fa-user-secret {
@@ -3643,8 +3590,7 @@ $ms-rtl-icons:
 }
 
 .fa-user-times {
-    @include icon-content("person_remove");
-    --o-mi-fill: 1;
+    @include icon-content("person_remove", $filled: true);
 }
 
 .fa-venus {
@@ -3677,8 +3623,7 @@ $ms-rtl-icons:
 }
 
 .fa-video-camera {
-    @include icon-content("videocam");
-    --o-mi-fill: 1;
+    @include icon-content("videocam", $filled: true);
 }
 
 .fa-vimeo {
@@ -3970,12 +3915,11 @@ $ms-rtl-icons:
 // ================================
 
 // Predefined Material Symbols variants
-.oi-filled {
-    --o-mi-fill: 1;
-}
+// .oi-filled is also defined near the icon-content mixin; keeping this
+// comment as a marker for the advanced-features section.
 
 .oi-outlined {
-    --o-mi-fill: 0;
+    // Explicit class to document intent; outlined is the default, no action needed.
 }
 
 // Skip transform computation

@@ -40,8 +40,8 @@
         gap: 5px;
 
         &:after {
-            content: "arrow_drop_down";
-            font-family: 'material_symbols_outlined';
+                content: $icon-arrow-drop-down;
+                font-family: 'material_symbols_outlined';
             display: inline-block;
             margin-left: auto;
             font-size: 1em;

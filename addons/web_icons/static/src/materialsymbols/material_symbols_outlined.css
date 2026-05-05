@@ -1,6 +1,5 @@
 @font-face {
     font-family: 'material_symbols_outlined';
-    src: url('/web_icons/static/src/fonts/ms_subset_outlined.woff2') format('woff2'),
-         url('/web_icons/static/src/materialsymbols/MaterialSymbolsOutlined_wgth-400_opsz-24.woff2') format('woff2');
+    src: url('/web_icons/static/src/fonts/ms_pua_outlined.woff2') format('woff2');
     font-style: normal;
 }
