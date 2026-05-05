@@ -85,11 +85,11 @@ export class OdooChartFeaturePlugin extends OdooUIPlugin {
         }
     }
 
-    _updateChartGranularity(chartId, granularity) {
+    _updateChartGranularity(chartId, newGranularity) {
         const definition = this.getters.getChartDefinition(chartId);
-        const { fieldName } = this.getters.getChartGranularity(chartId);
+        const { fieldName, granularity } = this.getters.getChartGranularity(chartId);
         const newGroupBy = [
-            `${fieldName}:${granularity}`,
+            `${fieldName}:${newGranularity}`,
             ...definition.dataSource.searchParams.groupBy.slice(1),
         ];
         this.dispatch("UPDATE_CHART", {
@@ -97,6 +97,11 @@ export class OdooChartFeaturePlugin extends OdooUIPlugin {
             figureId: this.getters.getFigureIdFromChartId(chartId),
             definition: {
                 ...definition,
+                dataSetStyles: {
+                    ...definition.dataSetStyles,
+                    [`${fieldName}:${newGranularity}`]:
+                        definition.dataSetStyles[`${fieldName}:${granularity}`],
+                },
                 dataSource: {
                     ...definition.dataSource,
                     // I don't know why it's in both searchParams and metaData.
