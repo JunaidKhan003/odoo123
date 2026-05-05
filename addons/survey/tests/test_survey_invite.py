@@ -408,6 +408,34 @@ class TestSurveyInvite(common.TestSurveyCommon, MailCommon):
         self.assertIn('Dutch Subject', mail_nl.subject)
         self.assertIn('Dutch Body', mail_nl.body_html)
 
+        # Lang sync after subject update on the composer
+        self.survey_manager.lang = 'nl_NL'
+        with self.with_user('survey_manager'):
+            Invite = self.env['survey.invite'].with_context(lang=self.env.user.lang)
+            invite = Invite.create({
+                'survey_id': self.survey.id,
+                'partner_ids': [Command.set((partner_en + partner_nl).ids)],
+                'template_id': template.id,
+            })
+            self.assertIn('Dutch Subject', invite.subject)
+            invite.subject = 'Modified Subject'
+
+            with self.mock_mail_gateway():
+                invite.action_invite()
+
+        self.assertEqual(len(self._new_mails), 2)
+
+        mail_en = self._new_mails.filtered(lambda m: partner_en in m.recipient_ids)
+        mail_nl = self._new_mails.filtered(lambda m: partner_nl in m.recipient_ids)
+
+        self.assertTrue(mail_en, "Email should be sent to Partner EN")
+        self.assertTrue(mail_nl, "Email should be sent to Partner NL")
+
+        self.assertIn('Modified Subject', mail_en.subject)
+        self.assertIn('Dutch Body', mail_en.body_html)
+        self.assertIn('Modified Subject', mail_nl.subject)
+        self.assertIn('Dutch Body', mail_nl.body_html)
+
     def test_survey_invite_lang_security(self):
         """ Test that a user without 'mail template editor' cannot send an invite whose
         lang field contains a forbidden expression different from the template's lang,
