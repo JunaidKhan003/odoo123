@@ -142,15 +142,34 @@ class PosOrder(models.Model):
                 coupon_per_report[report.id].append(coupon.id)
 
         # Adding loyalty history lines
-        loyalty_points = [
-            {
+        loyalty_points = []
+        for coupon_id, coupon_vals in coupon_data.items():
+            if 'points_earned' in coupon_vals and 'points_spent' in coupon_vals:
+                won = coupon_vals['points_earned']
+                spent = coupon_vals['points_spent']
+            else:
+                won = coupon_vals['points'] if coupon_vals['points'] > 0 else 0
+                spent = -coupon_vals['points'] if coupon_vals['points'] < 0 else 0
+            loyalty_points.append({
                 'order_id': self.id,
                 'card_id': coupon_id,
+<<<<<<< e1f4b3510b583ce916ea16f143d32fe6cde9ccd9
                 'spent': coupon_vals.get('spent', 0),
                 'won': coupon_vals.get('won', 0),
             }
             for coupon_id, coupon_vals in coupon_data.items()
         ]
+||||||| 7c53969fd0c4471a13cf9af21de63dd215981f0c
+                'spent': -coupon_vals['points'] if coupon_vals['points'] < 0 else 0,
+                'won': coupon_vals['points'] if coupon_vals['points'] > 0 else 0,
+            }
+            for coupon_id, coupon_vals in coupon_data.items()
+        ]
+=======
+                'spent': spent,
+                'won': won,
+            })
+>>>>>>> 701e3a1e70f64d700eb44a8557eb331a99aa8dc7
         coupon_updates = [
             {
                 'id': coupon.id,
