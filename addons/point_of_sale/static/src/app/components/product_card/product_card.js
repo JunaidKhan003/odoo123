@@ -15,6 +15,7 @@ export class ProductCard extends Component {
         showWarning: { type: Boolean, optional: true },
         productCartQty: { type: [Number, { value: undefined }], optional: true },
         slots: { type: Object, optional: true },
+        changeAspectRatio: { type: Boolean, optional: true },
         isComboPopup: { type: Boolean, optional: true },
     };
     static defaultProps = {

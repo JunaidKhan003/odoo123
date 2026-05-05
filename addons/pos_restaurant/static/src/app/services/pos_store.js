@@ -972,6 +972,10 @@ patch(PosStore.prototype, {
                 data.tableNumber = table_number;
             }
             sessionStorage.setItem("posPreSampleDataLoadState", JSON.stringify(data));
+            this.data.write("pos.config", [this.config.id], {
+                show_product_images: false,
+                show_category_images: false,
+            });
         }
         return super.loadSampleData();
     },
