@@ -1,4 +1,5 @@
 from markupsafe import Markup
+from functools import wraps
 
 from odoo import _, api, models
 from odoo.addons.base.models.res_bank import sanitize_account_number
@@ -150,6 +151,82 @@ SUPPORTED_FILE_TYPES = {
 }
 
 
+# -------------------------------------------------------------------------
+# UBL/PINT LAYER SYSTEM DECORATORS
+# -------------------------------------------------------------------------
+
+
+def dispatch_by_document(func):
+
+    def is_in_history(vals, model_name, method_name):
+        document_type_data = vals['_document_type']
+        history_models, history_method_name = document_type_data.get('history', ([], None))
+        return (
+            model_name in history_models
+            and method_name == history_method_name
+        )
+
+    def update_history(vals, model, method_name):
+        document_type_data = vals['_document_type']
+        history_models, history_method_name = document_type_data.get('history', (None, None))
+        if history_method_name != method_name:
+            history_models, history_method_name = document_type_data['history'] = ([], method_name)
+        history_models.append(model._name)
+
+    @wraps(func)
+    def wrapper(self, *args, **kwargs):
+        vals = next((arg for arg in args if isinstance(arg, dict) and '_document_type' in arg), {})
+        if document_type_data := vals.get('_document_type'):
+            document_type = document_type_data['name']
+            root_method_name = func.__name__
+
+            current_model = document_type_data['model']
+            while current_model._name != 'account.edi.common':
+                python_class = current_model.python_class
+                for method_name in dir(python_class):
+                    if not method_name.startswith(root_method_name):
+                        continue
+
+                    if is_in_history(vals, current_model._name, root_method_name):
+                        break
+
+                    method = getattr(current_model.__class__, method_name, None)
+                    if (
+                        method
+                        and callable(method)
+                        and document_type in getattr(method, '_document_types', ())
+                        and getattr(method, '_root_method_name', None) == root_method_name
+                    ):
+                        update_history(vals, current_model, root_method_name)
+                        return method(current_model, *args, **kwargs)
+
+                current_model = current_model.env[current_model._BaseModel__base_classes[1]._name]
+
+        return func(self, *args, **kwargs)
+    return wrapper
+
+
+def documents(*document_types: str):
+    """
+    Method name should have the following format: `{base_method}__{document_type}`.
+    For example:
+
+    @documents('doc1', 'doc2')
+    def _ubl_add_notes_nodes__doc1_and_2(vals):
+        ...
+
+    overrides the `_ubl_add_notes_nodes` method if vals['_document_type']['name'] is `doc1` or `doc2`.
+    """
+    def decorator(func):
+        func._document_types = document_types
+        func._root_method_name = func.__name__.split('__')[0]
+
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            return func(*args, **kwargs)
+        return wrapper
+    return decorator
+
 class FloatFmt(float):
     """ A float with a given precision.
     The precision is used when formatting the float.
@@ -193,9 +270,19 @@ class AccountEdiCommon(models.AbstractModel):
     _name = "account.edi.common"
     _description = "Common functions for EDI documents: generate the data, the constraints, etc"
 
+    @property
+    def python_class(self):
+        return AccountEdiCommon
+
     # -------------------------------------------------------------------------
     # HELPERS
     # -------------------------------------------------------------------------
+
+    def _define_document_type(self, vals, document_type):
+        vals['_document_type'] = {
+            'name': document_type,
+            'model': self,
+        }
 
     def module_installed(self, module_name):
         return self.env['ir.module.module']._get(module_name).state == 'installed'
