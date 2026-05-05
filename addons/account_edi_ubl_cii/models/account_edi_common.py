@@ -175,17 +175,10 @@ def dispatch_by_document(func):
 
     @wraps(func)
     def wrapper(self, *args, **kwargs):
-        vals = args[0]  # TODO
-        # vals = {}
-        # for arg in args:
-        #     if isinstance(arg, dict) and '_pint_values' in arg:
-        #         vals = arg
-        #         break
-
-        if vals and (document_type_data := vals.get('_document_type')):
+        vals = next((arg for arg in args if isinstance(arg, dict) and '_document_type' in arg), {})
+        if document_type_data := vals.get('_document_type'):
             document_type = document_type_data['name']
             root_method_name = func.__name__
-            history = document_type_data.get('history', [])
 
             current_model = document_type_data['model']
             while current_model._name != 'account.edi.common':
@@ -201,11 +194,11 @@ def dispatch_by_document(func):
                     if (
                         method
                         and callable(method)
-                        and document_type in getattr(method, '_document_types', [])
+                        and document_type in getattr(method, '_document_types', ())
                         and getattr(method, '_root_method_name', None) == root_method_name
                     ):
                         update_history(vals, current_model, root_method_name)
-                        return method(current_model, vals, *args, **kwargs)
+                        return method(current_model, *args, **kwargs)
 
                 current_model = current_model.env[current_model._BaseModel__base_classes[1]._name]
 
@@ -213,10 +206,16 @@ def dispatch_by_document(func):
     return wrapper
 
 
-def documents(document_types: list[str]):
+def documents(*document_types: str):
     """
     Method name should have the following format: `{base_method}__{document_type}`.
-    e.g. `_ubl_add_notes_nodes__base` overrides the `_ubl_add_notes_nodes` when the vals['document_type']
+    For example:
+
+    @documents('doc1', 'doc2')
+    def _ubl_add_notes_nodes__doc1_and_2(vals):
+        ...
+
+    overrides the `_ubl_add_notes_nodes` method if vals['_document_type']['name'] is `doc1` or `doc2`.
     """
     def decorator(func):
         func._document_types = document_types

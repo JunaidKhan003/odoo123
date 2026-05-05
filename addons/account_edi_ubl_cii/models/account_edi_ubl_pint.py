@@ -434,7 +434,7 @@ class AccountEdiUBLPint(models.AbstractModel):
     # EXPORT: Invoice & Credit Note layer
     # -------------------------------------------------------------------------
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_line_period_nodes(self, vals):
         super()._ubl_add_line_period_nodes(vals)
         base_line = vals['line_vals']['base_line']
@@ -445,45 +445,45 @@ class AccountEdiUBLPint(models.AbstractModel):
                 'cbc:EndDate': {'_text': base_line['deferred_end_date']},
             })
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_id_node__base(self, vals):
         super()._ubl_add_id_node(vals)
         invoice = vals['invoice']
         vals['document_node']['cbc:ID']['_text'] = invoice.name
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_issue_date_node__base(self, vals):
         super()._ubl_add_issue_date_node(vals)
         invoice = vals['invoice']
         vals['document_node']['cbc:IssueDate']['_text'] = invoice.invoice_date
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_due_date_node__base(self, vals):
         super()._ubl_add_due_date_node(vals)
         invoice = vals['invoice']
         vals['document_node']['cbc:DueDate']['_text'] = invoice.invoice_date_due
 
-    @documents(['invoice'])
+    @documents('invoice')
     def _ubl_add_invoice_type_code_node__invoice(self, vals):
         super()._ubl_add_invoice_type_code_node(vals)
         vals['document_node']['cbc:InvoiceTypeCode']['_text'] = 380
 
-    @documents(['self_invoice'])
+    @documents('self_invoice')
     def _ubl_add_invoice_type_code_node__self_invoice(self, vals):
         super()._ubl_add_invoice_type_code_node(vals)
         vals['document_node']['cbc:InvoiceTypeCode']['_text'] = 389
 
-    @documents(['credit_note'])
+    @documents('credit_note')
     def _ubl_add_credit_note_type_code_node__credit_note(self, vals):
         super()._ubl_add_credit_note_type_code_node(vals)
         vals['document_node']['cbc:CreditNoteTypeCode']['_text'] = 381
 
-    @documents(['self_credit_note'])
+    @documents('self_credit_note')
     def _ubl_add_credit_note_type_code_node__self_credit_note(self, vals):
         super()._ubl_add_credit_note_type_code_node(vals)
         vals['document_node']['cbc:CreditNoteTypeCode']['_text'] = 261
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_notes_nodes__base(self, vals):
         self._ubl_add_notes_nodes(vals)
 
@@ -528,7 +528,7 @@ class AccountEdiUBLPint(models.AbstractModel):
         if notes:
             vals['document_node']['cbc:Note']['_text'] = ' '.join(notes)
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_order_reference_node__base(self, vals):
         super()._ubl_add_order_reference_node(vals)
 
@@ -554,7 +554,7 @@ class AccountEdiUBLPint(models.AbstractModel):
             if so_names:
                 order_ref_node['cbc:SalesOrderID']['_text'] = ",".join(so_names)
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_get_delivery_node_from_delivery_address___base(self, vals):
         node = super()._ubl_get_delivery_node_from_delivery_address(vals)
         invoice = vals['invoice']
@@ -562,7 +562,7 @@ class AccountEdiUBLPint(models.AbstractModel):
             node['cbc:ActualDeliveryDate']['_text'] = invoice.delivery_date
         return node
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_invoice_delivery_nodes__base(self, vals):
         super()._ubl_add_invoice_delivery_nodes(vals)
 
@@ -573,7 +573,7 @@ class AccountEdiUBLPint(models.AbstractModel):
         else:
             document_node['cac:Delivery'] = None
 
-    @documents(['credit_note', 'self_credit_note'])
+    @documents('credit_note', 'self_credit_note')
     def _ubl_add_billing_reference_nodes__credit_note(self, vals):
         # A group of business terms providing information on one or more preceding Invoices.
         # [ibr-055]-Each Preceding Invoice reference (ibg-03) MUST contain a Preceding Invoice reference (ibt-025).
@@ -600,7 +600,7 @@ class AccountEdiUBLPint(models.AbstractModel):
                 }
             })
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_payment_means_nodes__base(self, vals):
         super()._ubl_add_payment_means_nodes(vals)
         invoice = vals['invoice']
@@ -630,20 +630,20 @@ class AccountEdiUBLPint(models.AbstractModel):
 
         nodes.append(payment_means_node)
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_payment_terms_nodes__invoice(self, vals):
         super()._ubl_add_payment_terms_nodes(vals)
         invoice = vals['invoice']
         if node := self._ubl_get_payment_terms_node_from_payment_term(vals, invoice.invoice_payment_term_id):
             vals['document_node']['cac:PaymentTerms'].append(node)
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_allowance_charge_nodes__base(self, vals):
         super()._ubl_add_allowance_charge_nodes(vals)
         # Early payment discount lines are treated as allowances/charges.
         self._ubl_add_allowance_charge_nodes_early_payment_discount(vals)
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_legal_monetary_total_payable_rounding_amount_node__base(self, vals):
         super()._ubl_add_legal_monetary_total_payable_rounding_amount_node(vals)
         currency = vals['currency']
@@ -667,7 +667,7 @@ class AccountEdiUBLPint(models.AbstractModel):
             payable_rounding_amount_node['_text'] = FloatFmt(payable_rounding_amount, min_dp=currency.decimal_places)
             payable_rounding_amount_node['currencyID'] = currency.name
 
-    @documents(['invoice', 'credit_note', 'self_invoice', 'self_credit_note'])
+    @documents('invoice', 'credit_note', 'self_invoice', 'self_credit_note')
     def _ubl_add_legal_monetary_total_prepaid_payable_amount_node__base(self, vals, in_foreign_currency=True):
         super()._ubl_add_legal_monetary_total_prepaid_payable_amount_node(vals, in_foreign_currency=in_foreign_currency)
         invoice = vals['invoice']

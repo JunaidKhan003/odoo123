@@ -148,9 +148,16 @@ class AccountEdiXmlUBLRO(models.AbstractModel):
     # EXPORT: New (dict_to_xml) helpers
     # -------------------------------------------------------------------------
 
-    def _pint_add_values(self, vals, invoice):
-        super()._pint_add_values(vals, invoice)
-        vals['_pint_values']['model'] = self.env['account.edi.ubl_pint_eu_ro']
+    def _add_invoice_config_vals(self, vals):
+        super()._add_invoice_config_vals(vals)
+
+        # == Determine document type ==
+        invoice = vals['invoice']
+        AccountEdiUBLPintRO = self.env['account.edi.ubl_pint_eu_ro']
+        if invoice.move_type == 'out_invoice':
+            AccountEdiUBLPintRO._define_document_type(vals, 'invoice')
+        elif invoice.move_type == 'out_refund':
+            AccountEdiUBLPintRO._define_document_type(vals, 'credit_note')
 
     def _export_invoice_constraints_new(self, invoice, vals):
         # OVERRIDE 'account.edi.xml.ubl_bis3': don't apply Peppol rules

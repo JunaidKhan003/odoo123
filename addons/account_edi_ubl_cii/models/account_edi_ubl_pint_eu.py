@@ -12,29 +12,29 @@ class AccountEdiUBLPintEU(models.AbstractModel):
     def python_class(self):
         return AccountEdiUBLPintEU
 
-    @documents(['invoice', 'credit_note'])
+    @documents('invoice', 'credit_note')
     def _ubl_add_customization_id_node__eu_base(self, vals):
         # EXTENDS account.edi.ubl
         super()._ubl_add_customization_id_node(vals)
         vals['document_node']['cbc:CustomizationID']['_text'] = 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0'
 
-    @documents(['self_invoice', 'self_credit_note'])
+    @documents('self_invoice', 'self_credit_note')
     def _ubl_add_customization_id_node__self_base(self, vals):
         super()._ubl_add_customization_id_node(vals)
         vals['document_node']['cbc:CustomizationID']['_text'] = 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0'
 
-    @documents(['invoice', 'credit_note'])
+    @documents('invoice', 'credit_note')
     def _ubl_add_profile_id_node__eu_base(self, vals):
         # EXTENDS account.edi.ubl
         super()._ubl_add_profile_id_node(vals)
         vals['document_node']['cbc:ProfileID']['_text'] = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0'
 
-    @documents(['self_invoice', 'self_credit_note'])
+    @documents('self_invoice', 'self_credit_note')
     def _ubl_add_profile_id_node__self_base(self, vals):
         super()._ubl_add_profile_id_node(vals)
         vals['document_node']['cbc:ProfileID']['_text'] = 'urn:fdc:peppol.eu:2017:poacc:selfbilling:01:1.0'
 
-    @documents(['invoice', 'self_invoice', 'credit_note', 'self_credit_note'])
+    @documents('invoice', 'self_invoice', 'credit_note', 'self_credit_note')
     def _ubl_get_delivery_node_from_delivery_address___base(self, vals):
         # EXTENDS account.edi.ubl_pint
         # Intracom delivery inside European area.
@@ -50,7 +50,7 @@ class AccountEdiUBLPintEU(models.AbstractModel):
             node['cbc:ActualDeliveryDate']['_text'] = invoice.invoice_date
         return node
 
-    @documents(['invoice', 'self_invoice', 'credit_note', 'self_credit_note'])
+    @documents('invoice', 'self_invoice', 'credit_note', 'self_credit_note')
     def _ubl_add_payment_means_nodes__base(self, vals):
         # EXTENDS account.edi.ubl_pint
         super()._ubl_add_payment_means_nodes(vals)
@@ -64,7 +64,7 @@ class AccountEdiUBLPintEU(models.AbstractModel):
                 node['cbc:PaymentMeansCode']['_text'] = 1
                 node['cbc:PaymentMeansCode']['name'] = 'unknown'
 
-    @documents(['credit_note', 'self_credit_note'])
+    @documents('credit_note', 'self_credit_note')
     def _ubl_add_billing_reference_nodes__eu_credit_note(self, vals):
         # EXTENDS account.edi.xml.ubl_pint
         super()._ubl_add_billing_reference_nodes(vals)
