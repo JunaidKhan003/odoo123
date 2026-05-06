@@ -2,6 +2,7 @@
 
 import ast
 import json
+from collections import defaultdict
 
 from odoo import api, fields, models
 from odoo.fields import Domain
@@ -122,20 +123,56 @@ class ProjectProject(models.Model):
 
     @api.depends('pricing_type', 'allow_timesheets', 'allow_billable', 'sale_line_employee_ids', 'sale_line_employee_ids.employee_id')
     def _compute_warning_employee_rate(self):
+        self.warning_employee_rate = False
         projects = self.filtered(lambda p: p.allow_billable and p.allow_timesheets and p.pricing_type == 'employee_rate')
-        employees = self.env['account.analytic.line']._read_group(
-            [('task_id', 'in', projects.task_ids.ids), ('employee_id', '!=', False)],
-            ['project_id'],
-            ['employee_id:array_agg'],
-        )
-        dict_project_employee = {project.id: employee_ids for project, employee_ids in employees}
-        for project in projects:
-            project.warning_employee_rate = any(
-                x not in project.sale_line_employee_ids.employee_id.ids
-                for x in dict_project_employee.get(project.id, ())
-            )
 
-        (self - projects).warning_employee_rate = False
+        if not projects:
+            return
+
+        employee_sale_lines_by_project = self.env['project.sale.line.employee.map']._read_group(
+            domain=[('project_id', 'in', projects.ids)],
+            groupby=['project_id'],
+            aggregates=['employee_id:array_agg_distinct'],
+        )
+
+        max_employee_cnt = max([len(employee_ids) for _, employee_ids in employee_sale_lines_by_project], default=0)
+
+        employee_analytic_lines_by_project = self.env['account.analytic.line']._read_group(
+            domain=[
+                ('project_id', 'in', projects.ids),
+                ('employee_id', '!=', False),
+            ],
+            groupby=['project_id'],
+            aggregates=['employee_id:array_agg_distinct'],
+            having=[('employee_id:count_distinct', '<=', max_employee_cnt)],  # If a project has more employees with recorded timesheets than employees linked to sales order lines, it follows that at least one employee on that project has not been assigned a sales order line.
+        )
+
+        logged_employees_by_project = {}
+        for project, employee_ids in employee_sale_lines_by_project:
+            logged_employees_by_project[project] = set(employee_ids)
+
+        unmapped_employee_project_ids = []
+        processed_project_ids = set()
+        for project, employee_ids in employee_analytic_lines_by_project:
+            warning_employee_rate = any(
+                employee_id not in logged_employees_by_project.get(project, set())
+                for employee_id in employee_ids
+            )
+            processed_project_ids.add(project.id)
+            if warning_employee_rate:
+                unmapped_employee_project_ids.append(project.id)
+
+        # Since we added the having clause, we need to filter out the projects that has the count of `employee_id` greater than the `max_employee_cnt` from the projects that didn't even exist inside the `account.analytic.line` table.
+        non_processed_project_ids = set(projects.ids) - processed_project_ids
+
+        projects_with_timesheet = self.env['account.analytic.line']._read_group(
+            domain=[('project_id', 'in', non_processed_project_ids)],
+            groupby=['project_id'],
+        )
+
+        unmapped_employee_project_ids.extend([project.id for project, in projects_with_timesheet])
+
+        self.env['project.project'].browse(unmapped_employee_project_ids).warning_employee_rate = True
 
     @api.depends('sale_line_employee_ids.sale_line_id', 'sale_line_id')
     def _compute_partner_id(self):
