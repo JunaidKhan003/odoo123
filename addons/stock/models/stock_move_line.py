@@ -858,7 +858,7 @@ class StockMoveLine(models.Model):
             description = description.removeprefix(name).strip()
         elif description.startswith(product.name):
             description = description.removeprefix(product.name).strip()
-        line_key = f'{product.id}_{product.display_name}_{description or ""}_{uom.id}_{move.product_packaging_id or ""}'
+        line_key = f"{product.id}_{product.display_name}_{description + (move.description_bom_line if move._fields.get('description_bom_line') else '') or ''}_{uom.id}_{move.product_packaging_id or ''}"
         return {
             'line_key': line_key,
             'name': name,
