@@ -143,17 +143,20 @@
                 <field name="amount_untaxed"
                        sum="Total Tax Excluded"
                        widget="monetary"
-                       optional="hide"/>
+                       optional="hide"
+                       groups="sales_team.group_sale_salesman,account.group_account_invoice,account.group_account_readonly"/>
                 <field name="amount_tax"
                        sum="Tax Total"
                        widget="monetary"
-                       optional="hide"/>
+                       optional="hide"
+                       groups="sales_team.group_sale_salesman,account.group_account_invoice,account.group_account_readonly"/>
                 <field name="amount_total"
                        sum="Total Tax Included"
                        widget="monetary"
                        decoration-bf="1"
                        decoration-info="invoice_status == 'to invoice'"
-                       optional="show"/>
+                       optional="show"
+                       groups="sales_team.group_sale_salesman,account.group_account_invoice,account.group_account_readonly"/>
                 <field name="tag_ids"
                       widget="many2many_tags"
                       options="{'color_field': 'color'}"
