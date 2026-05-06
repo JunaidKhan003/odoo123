@@ -13,7 +13,14 @@ declare module "plugins" {
     import { OperationShared } from "@html_builder/core/operation_plugin";
     import { get_overlay_buttons, OverlayButtonsShared } from "@html_builder/core/overlay_buttons/overlay_buttons_plugin";
     import { empty_node_predicates, is_unremovable_selector, on_removed_handlers, on_will_remove_handlers, RemoveShared } from "@html_builder/core/remove_plugin";
+<<<<<<< c9715982134220aa8fa525d0cf6a8d47eaeb6ed6
     import { after_save_handlers, before_save_handlers, get_dirty_els, pre_save_handlers, savable_selectors, save_element_handlers, save_elements_overrides, save_handlers, SaveShared } from "@html_builder/core/save_plugin";
+||||||| c7dec1c6d3e3e17cb3408d586d9ffa76ecb477a7
+    import { after_save_handlers, before_save_handlers, get_dirty_els, savable_selectors, save_element_handlers, save_elements_overrides, save_handlers, SaveShared } from "@html_builder/core/save_plugin";
+=======
+    import { after_save_handlers, before_save_handlers, get_dirty_els, savable_selectors, save_element_handlers, save_elements_overrides, save_handlers, SaveShared } from "@html_builder/core/save_plugin";
+    import { submit_button_selectors } from "@html_builder/core/save_snippet_plugin";
+>>>>>>> aaecaa2c1c52de30285ba35e7767bef4e701a827
     import { after_setup_editor_handlers, before_setup_editor_handlers, o_editable_selectors, SetupEditorShared } from "@html_builder/core/setup_editor_plugin";
     import { target_hide, target_show, VisibilityShared } from "@html_builder/core/visibility_plugin";
     import { default_shape_handlers, image_shape_groups_providers, post_compute_shape_listeners } from "@html_builder/plugins/image/image_shape_option_plugin";
@@ -153,6 +160,11 @@ declare module "plugins" {
         savable_selectors: savable_selectors;
         so_content_addition_selector: so_content_addition_selector;
         so_snippet_addition_selector: so_snippet_addition_selector;
+<<<<<<< c9715982134220aa8fa525d0cf6a8d47eaeb6ed6
         snippet_preview_dialog_bundles: snippet_preview_dialog_bundles;
+||||||| c7dec1c6d3e3e17cb3408d586d9ffa76ecb477a7
+=======
+        submit_button_selectors: submit_button_selectors;
+>>>>>>> aaecaa2c1c52de30285ba35e7767bef4e701a827
     }
 }
