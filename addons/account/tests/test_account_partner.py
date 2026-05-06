@@ -143,3 +143,40 @@ class TestAccountPartner(AccountTestInvoicingCommon):
         account.env.user.groups_id -= self.env.ref('account.group_validate_bank_account')
         with self.assertRaisesRegex(UserError, "You do not have the rights to trust"), self.cr.savepoint():
             account.write({'allow_out_payment': True})
+
+    def test_res_partner_search_swiss_vat_consistency(self):
+        """
+        Ensure Swiss VAT matching is resilient to formatting (dots, hyphens),
+        casing, and language suffixes (TVA/MWST/IVA).
+        """
+        initial_partner = self.env['res.partner'].create({
+            'name': 'CH Test',
+            'country_id': self.ref('base.ch'),
+            'vat': 'CHE-123.456.788 TVA',
+        })
+        self.assertTrue(initial_partner)
+
+        variants = [
+            'CHE-123.456.788 TVA', 'CHE-123.456.788 IVA', 'CHE-123.456.788 MWST',
+            'CHE123456788TVA', 'CHE123456788IVA', 'CHE123456788MWST',
+            'CHE123456788', 'che123456788tva', 'CHE 123 456 788',
+        ]
+        for vat_to_test in variants:
+            variant_partner = self.env['res.partner']._retrieve_partner(vat=vat_to_test)
+            self.assertEqual(initial_partner, variant_partner, f"Failed for formatted CH VAT: {vat_to_test}")
+
+        if 'base_vat' not in self.env['ir.module.module']._installed():
+            # Test without correct format
+            initial_partner.vat = 'CHE123456788TVA'
+            for vat_to_test in variants:
+                variant_partner = self.env['res.partner']._retrieve_partner(vat=vat_to_test)
+                self.assertEqual(initial_partner, variant_partner, f"Failed for not formatted CH VAT: {vat_to_test}")
+
+            # Test without language suffix
+            initial_partner.vat = 'CHE123456788'
+            for vat_to_test in variants:
+                variant_partner = self.env['res.partner']._retrieve_partner(vat=vat_to_test)
+                self.assertEqual(initial_partner, variant_partner, f"Failed for CH VAT without lang: {vat_to_test}")
+
+        other_partner = self.env['res.partner']._retrieve_partner(vat='CHE123456780')
+        self.assertNotEqual(initial_partner, other_partner)
