@@ -42,4 +42,7 @@ patch(OrderDetailsDialog.prototype, {
 
         return fields;
     },
+    get orderDuration() {
+        return this.props.order.duration || "";
+    },
 });

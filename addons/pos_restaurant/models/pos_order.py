@@ -8,6 +8,18 @@ class PosOrder(models.Model):
     table_id = fields.Many2one('restaurant.table', string='Table', help='The table where this order was served', index='btree_not_null', readonly=True)
     customer_count = fields.Integer(string='Guests', help='The amount of customers that have been served by this order.', readonly=True)
     course_ids = fields.One2many('restaurant.order.course', 'order_id', string="Courses")
+    duration = fields.Char(string='Duration', compute='_compute_duration')
+
+    def _compute_duration(self):
+        now = fields.Datetime.now()
+        for order in self:
+            if not order.date_order:
+                order.duration = "0"
+                continue
+
+            minutes = int((now - order.date_order).total_seconds() // 60)
+            h, m = divmod(minutes, 60)
+            order.duration = f"{h}h{m}'" if h and m else f"{h}h" if h else f"{m}'"
 
     def _get_open_order(self, order):
         config_id = self.env['pos.session'].browse(order.get('session_id')).config_id

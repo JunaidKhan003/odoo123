@@ -1,14 +1,16 @@
-import { useExternalListener, useLayoutEffect } from "@web/owl2/utils";
+import { useExternalListener, useLayoutEffect, useState } from "@web/owl2/utils";
 import { FloorPlanBase } from "@pos_restaurant/app/screens/floor_screen/floor_plan_base";
 import { markRaw, onWillUnmount } from "@odoo/owl";
 import { useDebounced } from "@web/core/utils/timing";
 import { makeDraggableHook } from "@web/core/utils/draggable_hook_builder_owl";
 import { setElementTransform } from "@pos_restaurant/app/services/floor_plan/utils/utils";
 import { calculateBoundsFromTransform } from "@pos_restaurant/app/services/floor_plan/utils/bounds_calculator";
+import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 
 const TABLE_LINKING_DELAY = 400;
+const TIMER_INTERVAL = 60000;
 
 export class FloorPlan extends FloorPlanBase {
     static template = "pos_restaurant.floor_plan";
@@ -22,6 +24,10 @@ export class FloorPlan extends FloorPlanBase {
         this.ui = useService("ui");
         useExternalListener(window, "resize", useDebounced(this.handleWindowResize, 100));
         this.scrollFloorId = null;
+
+        this.state = useState({ tableTimer: {} });
+        this._updateTimer();
+        const timerInterval = setInterval(() => this._updateTimer(), TIMER_INTERVAL);
         useLayoutEffect(
             (selectedFloor, isKanban) => {
                 this.onFloorChange(selectedFloor, isKanban);
@@ -31,7 +37,50 @@ export class FloorPlan extends FloorPlanBase {
         this.initTableLinkDND();
         onWillUnmount(() => {
             this.saveScrollPosition();
+            clearInterval(timerInterval);
         });
+    }
+
+    getTableTimerStart(table) {
+        const order = this.pos.getActiveOrdersOnTable(table)?.[0];
+        if (!order?.date_order) {
+            return null;
+        }
+        return order.date_order.toJSDate();
+    }
+
+    getTimerClasses(table) {
+        return "text-bg-light bg-opacity-50";
+    }
+
+    _updateTimer() {
+        const tables = this.floorPlanStore.getFloorTables();
+        const now = Date.now();
+
+        for (const table of tables) {
+            const start = this.getTableTimerStart(table.record);
+
+            if (!start) {
+                this.state.tableTimer[table.id] = false;
+                continue;
+            }
+
+            const totalMinutes = Math.floor((now - start.getTime()) / 60000);
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+
+            if (totalMinutes <= 0) {
+                this.state.tableTimer[table.id] = false;
+            } else {
+                const formattedDuration = hours
+                    ? minutes
+                        ? _t("%sh%s'", hours, minutes)
+                        : _t("%sh", hours)
+                    : _t("%s'", minutes);
+
+                this.state.tableTimer[table.id] = formattedDuration;
+            }
+        }
     }
 
     onFloorChange(selectedFloor, isKanban) {
