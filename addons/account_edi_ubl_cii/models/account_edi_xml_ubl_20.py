@@ -410,7 +410,6 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                     'tax_scheme_vals': {'id': 'VAT'},
                 }],
             })
-        return vals_list
 
     def _get_pricing_exchange_rate_vals_list(self, invoice):
         # Old helper used only for non-BIS3 UBLs, removed in saas-18.4.
@@ -1073,8 +1072,11 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         }
 
     def _is_document_allowance_charge(self, base_line):
-        """ Whether the base line should be treated as a document-level AllowanceCharge. """
-        return base_line['special_type'] == 'early_payment'
+        """
+        Whether the base line should be treated as a document-level AllowanceCharge.
+        Only EPD and Global discounts are handled for now
+        """
+        return self._ubl_is_early_payment_base_line(base_line) or self._ubl_is_global_discount_base_line(base_line)
 
     # -------------------------------------------------------------------------
     # EXPORT: account.move specific templates
@@ -1833,6 +1835,12 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                         self._get_document_allowance_charge_node({**vals, 'base_line': base_line})
                     )
 
+    def _get_document_allowance_charge_reason(self, special_type):
+        if special_type == 'early_payment':
+            return _('Conditional cash/payment discount')
+        elif special_type == 'global_discount':
+            return _('General Discount')
+
     def _get_document_allowance_charge_node(self, vals):
         """ Generic helper to generate a document-level AllowanceCharge node given a base_line. """
         base_line = vals['base_line']
@@ -1842,7 +1850,9 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         return {
             'cbc:ChargeIndicator': {'_text': 'false' if base_amount < 0.0 else 'true'},
             'cbc:AllowanceChargeReasonCode': {'_text': '66' if base_amount < 0.0 else 'ZZZ'},
-            'cbc:AllowanceChargeReason': {'_text': _("Conditional cash/payment discount")},
+            'cbc:AllowanceChargeReason': {
+                '_text': self._get_document_allowance_charge_reason(base_line['special_type']),
+            },
             'cbc:Amount': {
                 '_text': self.format_float(abs(base_amount), vals['currency_dp']),
                 'currencyID': vals['currency_name']
