@@ -25,6 +25,7 @@ export class PageDependencies extends Component {
         resIds: Array,
         resModel: String,
         mode: String,
+        deleteDialogState: { type: Object, optional: true },
     };
 
     setup() {
@@ -41,7 +42,7 @@ export class PageDependencies extends Component {
             () => []
         );
         this.state = useState({
-            dependencies: {},
+            dependencies: null,
         });
 
         onWillDestroy(async () => {
@@ -58,6 +59,12 @@ export class PageDependencies extends Component {
             this.props.resModel,
             await this.getResIds(),
         ]);
+        if (this.props.deleteDialogState) {
+            const dependencyCount = Object.values(this.state.dependencies).flat().length;
+            this.props.deleteDialogState.dependencyCount = dependencyCount;
+            // To enable the delete button if there is no dependency.
+            this.props.deleteDialogState.confirm = dependencyCount === 0;
+        }
     }
 
     showDependencies() {
@@ -143,13 +150,14 @@ export class DeletePageDialog extends Component {
     setup() {
         this.website = useService("website");
 
-        this.state = useState({
+        this.deleteDialogState = useState({
             confirm: false,
+            dependencyCount: 0,
         });
     }
 
     onConfirmCheckboxChange(checked) {
-        this.state.confirm = checked;
+        this.deleteDialogState.confirm = checked;
     }
 
     onClickDelete() {
