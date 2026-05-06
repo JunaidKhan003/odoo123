@@ -166,7 +166,7 @@ export function checkOrderDetailsDialog(orderRef, totalPayment, payments) {
             trigger: ".modal-content .field-details:contains('Origin')",
         },
         {
-            trigger: `.modal-content h5:contains("Payment Info")`,
+            trigger: `.modal-content h3:contains("Payment Info")`,
         },
         {
             trigger: `.modal-content .text-success:contains(${totalPayment})`,
