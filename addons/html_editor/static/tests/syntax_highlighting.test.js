@@ -1280,6 +1280,7 @@ test("should keep textarea focused after copying code content", async () => {
     expect(document.activeElement).toBe(textarea);
 });
 
+<<<<<<< 9a80c32b0f8bbf534db21f9465f1cb19920d3eb4
 test("should add data-code-wrap attribute on pre when toggling wrap on", async () => {
     await testEditorWithHighlightedContent({
         contentBefore: "<pre>some code</pre>",
@@ -1340,6 +1341,36 @@ test("should toggle code wrapping via the code toolbar", async () => {
     });
 });
 
+||||||| f2434aac74324a65ccd81aa18c7b0e8318e59fde
+=======
+test.tags("desktop");
+test("should not open the odoo global command bar when pressing ctrl+k inside a syntax-highlighted code block", async () => {
+    const { editor } = await setupEditor(`<p>a[]b</p><pre>xy</pre>`, {
+        config: configWithEmbeddings,
+    });
+    await compareHighlightedContent(
+        getContent(editor.editable),
+        unformat(
+            `<p>a[]b</p>
+            ${highlightedPre({ value: "xy" })}
+            <p data-selection-placeholder="" style="margin: -9px 0px 8px;"><br></p>`
+        ),
+        "Initial code block is highlighted",
+        editor
+    );
+
+    // Focus the textarea inside the code block
+    const textarea = editor.document.querySelector("textarea");
+    await click(textarea);
+    expect(editor.document.activeElement).toBe(textarea);
+
+    // Pressing ctrl+k to open odoo global command bar
+    await press(["ctrl", "k"]);
+    await animationFrame();
+    expect('.o_command span[title="Create link"]').toHaveCount(0);
+});
+
+>>>>>>> 410720137e6396f3751387edfff25e1d5ff4f1c3
 describe("Arrow navigation (up/down) across syntax-highlighted code blocks", () => {
     test("ArrowUp from start of paragraph moves caret to end of previous code block", async () => {
         await testEditorWithHighlightedContent({

@@ -362,7 +362,1635 @@ describe("popover should edit,copy,remove the link", () => {
     });
 });
 
+<<<<<<< 9a80c32b0f8bbf534db21f9465f1cb19920d3eb4
 describe("popover should show link preview", () => {
+||||||| f2434aac74324a65ccd81aa18c7b0e8318e59fde
+describe("Incorrect URL should be corrected", () => {
+    test("when edit a link's URL to 'test.com', the link's URL should be corrected", async () => {
+        const { el } = await setupEditor('<p>this is a <a href="http://test.com/">li[]nk</a></p>');
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("newtest.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>this is a <a href="https://newtest.com">li[]nk</a></p>'
+        );
+    });
+    test("when a link's URL is an email, the link's URL should start with mailto:", async () => {
+        const { el } = await setupEditor("<p>this is a <a>li[]nk</a></p>");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test@test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>this is a <a href="mailto:test@test.com">li[]nk</a></p>'
+        );
+    });
+    test("when a link's URL is an phonenumber, the link's URL should start with tel:", async () => {
+        const { el } = await setupEditor("<p>this is a <a>li[]nk</a></p>");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("+1234567890");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>this is a <a href="tel:+1234567890">li[]nk</a></p>'
+        );
+    });
+});
+
+describe("Link creation", () => {
+    describe("Creation by space", () => {
+        test("typing valid URL + space should convert to link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "http://google.co.in");
+            await insertSpace(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.co.in">http://google.co.in</a>&nbsp;[]</p>'
+            );
+        });
+        test("typing valid URL without protocol + space should convert to https link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "google.com");
+            await insertSpace(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="https://google.com">google.com</a>&nbsp;[]</p>'
+            );
+        });
+        test("typing valid http URL + space should convert to http link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "http://google.com");
+            await insertSpace(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.com">http://google.com</a>&nbsp;[]</p>'
+            );
+        });
+        test("typing invalid URL + space should not convert to link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "www.odoo");
+            await insertText(editor, " ");
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>www.odoo []</p>");
+        });
+    });
+    describe("Creation by powerbox", () => {
+        test("click on link command in powerbox should not (yet) create a link element and open the linkpopover", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            expect(".active .o-we-command-name").toHaveText("Link");
+
+            await click(".o-we-command-name:first");
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>ab[]</p>");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(".o-we-linkpopover input.o_we_label_link").toBeFocused({
+                message: "should focus label input by default, when we don't have a label",
+            });
+        });
+
+        test("when create a new link by powerbox and not input anything, the link should be removed", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>ab</p>");
+            // simulate click outside
+            const pNode = queryOne("p");
+            setSelection({
+                anchorNode: pNode,
+                anchorOffset: 0,
+                focusNode: pNode,
+                focusOffset: 0,
+            });
+            await animationFrame();
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[]ab</p>");
+        });
+        test("when create a new link by powerbox and not input anything, the apply link button should be disable", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await waitFor(".o-we-linkpopover");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>ab</p>");
+            expect(".o_we_apply_link").toHaveAttribute("disabled");
+        });
+        test("when create a new link by powerbox and only input the URL, the link should be created with corrected https URL", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill("test.com");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>ab<a href="https://test.com">test.com[]</a></p>'
+            );
+        });
+        test("Should be able to insert link on empty p", async () => {
+            const { editor, el } = await setupEditor("<p>[]<br></p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/">http://test.test/[]</a></p>'
+            );
+        });
+        test("Should be able to insert button on empty p", async () => {
+            const { editor, el } = await setupEditor("<p>[]<br></p>");
+            await insertText(editor, "/button");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/" class="btn btn-primary">http://test.test/[]</a></p>'
+            );
+        });
+        test("Should keep http protocol on valid http url", async () => {
+            const { editor, el } = await setupEditor("<p>[]<br></p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://google.com"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.com">http://google.com[]</a></p>'
+            );
+        });
+        test("should insert a link and preserve spacing", async () => {
+            const { editor, el } = await setupEditor("<p>a []&nbsp;&nbsp;b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a <a href="http://test.test/">link[]</a>&nbsp;&nbsp;b</p>'
+            );
+        });
+        test("should insert a link then create a new <p>", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            splitBlock(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                `<p>ab<a href="http://test.test/">link</a></p><p o-we-hint-text='Type "/" for commands' class="o-we-hint">[]<br></p>`
+            );
+        });
+        test("should insert a link then create a new <p>, and another character", async () => {
+            const { editor, el } = await setupEditor("<p>a[]b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            splitBlock(editor);
+            await insertText(editor, "D");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.test/">link</a></p><p>D[]b</p>'
+            );
+        });
+        test("should insert a link then insert a <br>", async () => {
+            const { editor, el } = await setupEditor("<p>a[]b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            insertLineBreak(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.test/">link</a><br>[]b</p>'
+            );
+        });
+        test("should insert a link then insert a <br> and another character", async () => {
+            const { editor, el } = await setupEditor("<p>a[]b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            insertLineBreak(editor);
+            await insertText(editor, "D");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.test/">link</a><br>D[]b</p>'
+            );
+        });
+    });
+    describe("Creation by toolbar", () => {
+        test("should convert all selected text to link", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/">Hello[]</a></p>'
+            );
+        });
+        test("discard should close the popover (in iframe)", async () => {
+            await setupEditor("<p>[Hello]</p>", { props: { iframe: true } });
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            await click(".o_we_discard_link");
+            await animationFrame();
+            expect(".o-we-linkpopover").toHaveCount(0);
+        });
+        test("should convert valid url to https link", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "google.com"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="https://google.com">Hello[]</a></p>'
+            );
+        });
+        test("should convert valid http url to http link", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://google.com"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.com">Hello[]</a></p>'
+            );
+        });
+        test("should convert all selected text to link and keep style except color", async () => {
+            const { el } = await setupEditor(
+                '<p>Hello this is [a <b>new</b> <u>link</u> <span style="color:red">keeping</span> style]!</p>'
+            );
+            await waitFor(".o-we-toolbar");
+            click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>Hello this is <a href="http://test.test/">a <b>new</b> <u>link</u> keeping style[]</a>!</p>'
+            );
+        });
+        test("should convert all selected text to link and keep style except bgclor", async () => {
+            const { el } = await setupEditor(
+                '<p>Hello this is [a <b>new</b> <u>link</u> <span style="background-color:red">keeping</span> style]!</p>'
+            );
+            await waitFor(".o-we-toolbar");
+            click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>Hello this is <a href="http://test.test/">a <b>new</b> <u>link</u> keeping style[]</a>!</p>'
+            );
+        });
+        test("should convert all selected text to link and keep style except color (2)", async () => {
+            const { el } = await setupEditor(
+                '<p>Hello this is a <b>ne[w</b> <u>link</u> <span style="color:red">keep]ing</span> style!</p>'
+            );
+            await waitFor(".o-we-toolbar");
+            click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>Hello this is a <b>ne</b><a href="http://test.test/"><b>w</b> <u>link</u> keep[]</a><span style="color:red">ing</span> style!</p>'
+            );
+        });
+        test("should set the link on two existing characters", async () => {
+            const { el } = await setupEditor("<p>H[el]lo</p>");
+            await waitFor(".o-we-toolbar");
+            // link button should be enabled
+            expect('.o-we-toolbar button[name="link"]').not.toHaveClass("disabled");
+            expect('.o-we-toolbar button[name="link"]').not.toHaveAttribute("disabled");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>H<a href="http://test.test/">el[]</a>lo</p>'
+            );
+        });
+        test("should not allow to create a link if selection span multiple block", async () => {
+            const { el } = await setupEditor("<p>H[ello</p><p>wor]ld</p>");
+            await waitFor(".o-we-toolbar");
+            // link button should be disabled
+            expect('.o-we-toolbar button[name="link"]').toHaveClass("disabled");
+            expect('.o-we-toolbar button[name="link"]').toHaveAttribute("disabled");
+            await click('.o-we-toolbar button[name="link"]');
+            expect(getContent(el)).toBe("<p>H[ello</p><p>wor]ld</p>");
+        });
+        test("when you open link popover, url input should be focus by default", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(".o-we-linkpopover input.o_we_href_input_link").toBeFocused();
+
+            await fill("test.com");
+            await waitFor(".o_we_apply_link:not([disabled])");
+            await click(".o_we_apply_link");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="https://test.com">Hello[]</a></p>'
+            );
+        });
+        test("when you open image link popover, url input should be focus by default", async () => {
+            const { el } = await setupEditor(`<p>[<img src="${base64Img}">]</p>`);
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(".o-we-linkpopover input.o_we_href_input_link").toBeFocused();
+
+            await press("escape");
+            await expectElementCount(".o-we-linkpopover", 0);
+            expect(getContent(el)).toBe(`<p>[<img src="${base64Img}">]</p>`);
+        });
+        test("should be correctly unlink/link", async () => {
+            const { el } = await setupEditor('<p>aaaa[b<a href="http://test.com/">cd</a>e]f</p>');
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-unlink");
+            await tick();
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>aaaa[bcde]f</p>");
+            const pNode = queryOne("p");
+            setSelection({
+                anchorNode: pNode.childNodes[1],
+                anchorOffset: 1,
+                focusNode: pNode.childNodes[0],
+                focusOffset: 3,
+            });
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>aaa<a href="http://test.test/">ab[]</a>cdef</p>'
+            );
+        });
+        test("should remove link when click away without inputting url", async () => {
+            const { el } = await setupEditor("<p>H[el]lo</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            const pNode = queryOne("p");
+            setSelection({
+                anchorNode: pNode,
+                anchorOffset: 0,
+                focusNode: pNode,
+                focusOffset: 0,
+            });
+            await tick();
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[]Hello</p>");
+        });
+        test("when selection includes partially a link and click the link icon in toolbar, the link should be extended", async () => {
+            const { el } = await setupEditor('<p>a[b<a href="http://test.com/">c]d</a>ef</p>');
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-link");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.com/">bcd[]</a>ef</p>'
+            );
+        });
+        test("when selection includes a link and click the link icon in toolbar, the link should be extended", async () => {
+            const { el } = await setupEditor('<p>a[b<a href="http://test.com/">cd</a>e]f</p>');
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-link");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.com/">bcde[]</a>f</p>'
+            );
+        });
+        test("when create a link on selection which doesn't include a link, it should create a new one", async () => {
+            await setupEditor(
+                '<p><strong>abc<a href="http://test.com/">de</a>te[st</strong> m]e</p>'
+            );
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(".o_we_label_link").toHaveValue("st m");
+            expect(".o_we_href_input_link").toHaveValue("");
+        });
+        test("create a link and undo it (1)", async () => {
+            const { el, editor } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            // not validated link shouldn't affect the DOM yet
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[Hello]</p>");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/">Hello[]</a></p>'
+            );
+
+            undo(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[Hello]</p>");
+        });
+        test("create a link and undo it (2)", async () => {
+            const { el, editor } = await setupEditor("<p><b>[Hello]</b></p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            // not validated link shouldn't affect the DOM yet
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p><b>[Hello]</b></p>");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><b><a href="http://test.test/">Hello[]</a></b></p>'
+            );
+            undo(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p><b>[Hello]</b></p>");
+        });
+        test("extend a link on selection and undo it", async () => {
+            const { el, editor } = await setupEditor(
+                `<p>[<a href="https://www.test.com">Hello</a> my friend]</p>`
+            );
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(queryFirst(".o-we-linkpopover a").href).toBe("https://www.test.com/");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                `<p><a href="https://www.test.com">Hello my friend[]</a></p>`
+            );
+
+            undo(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                `<p>[<a href="https://www.test.com">Hello</a> my friend]</p>`
+            );
+        });
+    });
+});
+
+describe.tags("desktop");
+describe("Link formatting in the popover", () => {
+    test("click on link, the link popover should load the current format correctly", async () => {
+        await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-fill-primary">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+        expect(".o_we_label_link").toHaveValue("link2");
+        expect(".o_we_href_input_link").toHaveValue("http://test.com/");
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Primary");
+    });
+    test("after changing the link format, the link should be updated", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-fill-secondary">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Secondary");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Primary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            `<p><a href="http://test.com/" class="btn btn-fill-primary">link2</a></p>`
+        );
+    });
+    test("after changing the link format, the link should be updated (2)", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Secondary");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Primary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-primary">link2</a></p>'
+        );
+    });
+    test("after changing the link format, the link should be updated (3)", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="random-css-class btn btn-outline-secondary text-muted">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Secondary");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Primary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            `<p><a href="http://test.com/" class="random-css-class text-muted btn btn-outline-primary">link2</a></p>`
+        );
+    });
+    test("after applying the link format, the link's format should be updated", async () => {
+        const { el } = await setupEditor('<p><a href="http://test.com/">link2[]</a></p>');
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+        expect(queryOne("button[name='link_type']").textContent).toBe("Link");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Secondary')");
+        await animationFrame();
+
+        await click(".o_we_apply_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>'
+        );
+    });
+    const styleForceColor = `p > a.btn { color: black !important; border-color: gray !important }`;
+    test("custom link format fill with solid color should be stored as background-color", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>',
+            {
+                config: {
+                    allowCustomStyle: true,
+                },
+                styleContent: styleForceColor,
+            }
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Custom')");
+        await animationFrame();
+        await click(".o_we_color_preview.custom-fill-picker");
+        await animationFrame();
+        await click('[data-color="#FF9C00"]');
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-custom" style="color: rgb(0, 0, 0); background-color: #FF9C00; border-width: 1px; border-color: rgb(128, 128, 128); border-style: solid; ">link2</a></p>'
+        );
+    });
+    test("custom link format fill with gradient should be stored as background-image", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>',
+            {
+                config: {
+                    allowCustomStyle: true,
+                },
+                styleContent: styleForceColor,
+            }
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Custom')");
+        await animationFrame();
+        await click(".o_we_color_preview.custom-fill-picker");
+        await animationFrame();
+        await click(".gradient-tab");
+        await animationFrame();
+        await click(".o_gradient_color_button");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-custom" style="color: rgb(0, 0, 0); background-image: linear-gradient(135deg, rgb(255, 204, 51) 0%, rgb(226, 51, 255) 100%); border-width: 1px; border-color: rgb(128, 128, 128); border-style: solid; ">link2</a></p>'
+        );
+    });
+    test("clicking the discard button should revert the link format", async () => {
+        const { el } = await setupEditor('<p><a href="http://test.com/">link1[]</a></p>');
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await contains(".o-we-linkpopover input.o_we_label_link").edit("link2");
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Secondary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2</a></p>'
+        );
+        await click(".o_we_discard_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/">link1[]</a></p>'
+        );
+    });
+    test("should close link popover on discard without input", async () => {
+        const { el, editor } = await setupEditor("<p>[]<br></p>");
+        await insertText(editor, "/link");
+        await animationFrame();
+        await click(".o-we-command-name:first");
+        await animationFrame();
+        await waitFor(".o-we-linkpopover");
+
+        await contains(".o_we_discard_link").click();
+        await expectElementCount(".o-we-linkpopover", 0);
+        expect(getContent(el)).toBe(
+            `<p o-we-hint-text='Type "/" for commands' class="o-we-hint">[]<br></p>`
+        );
+    });
+    test("clicking the discard button should revert the link creation", async () => {
+        const { el } = await setupEditor("<p>[link1]</p>");
+        await waitFor(".o-we-toolbar");
+        await click(".o-we-toolbar .fa-link");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("#", {
+            confirm: false,
+        });
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Secondary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="#" class="btn btn-secondary">link1</a></p>'
+        );
+        await click(".o_we_discard_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[link1]</p>");
+        await animationFrame();
+        await waitForNone(".o-we-linkpopover"); // Popover should be closed.
+        await animationFrame();
+        await waitFor(".o-we-toolbar"); // Toolbar should re open.
+    });
+    test("when no label input, the link should have the content of the url", async () => {
+        const { el, editor } = await setupEditor("<p>ab[]</p>");
+        await insertText(editor, "/link");
+        await animationFrame();
+        await click(".o-we-command-name:first");
+        await waitFor(".o-we-linkpopover");
+
+        queryOne(".o_we_href_input_link").focus();
+        for (const char of "newtest.com") {
+            await press(char);
+        }
+        await animationFrame();
+        await click(".o_we_apply_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>ab<a href="https://newtest.com">newtest.com[]</a></p>'
+        );
+    });
+    test("link_type dropdown should show a preview of preset with primary and secondary color.", async () => {
+        const { el } = await setupEditor(`<p><a href="http://test.com/">link1[]</a></p>`);
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+        await click("button[name='link_type']");
+        await animationFrame();
+        const dropdownItems = queryAll(".o-we-link-type-dropdown .dropdown-item span");
+        expect(dropdownItems[0]).toHaveStyle({ color: "rgb(0, 143, 140)" });
+        expect(dropdownItems[1]).toHaveClass("btn btn-primary btn-sm");
+        expect(dropdownItems[2]).toHaveClass("btn btn-secondary btn-sm");
+        await click(dropdownItems[1]);
+        await animationFrame();
+        expect("button[name='link_type'] span").toHaveClass("btn btn-primary btn-sm");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            `<p><a href="http://test.com/" class="btn btn-primary">link1</a></p>`
+        );
+    });
+});
+
+describe("shortcut", () => {
+    test("create link shortcut should be at the first", async () => {
+        const { editor } = await setupEditor(`<p>[]</p>`);
+        editor.services.command.add("A test command", () => {}, {
+            hotkey: "alt+k",
+            category: "app",
+        });
+
+        await press(["ctrl", "k"]);
+        await animationFrame();
+        expect(queryText(".o_command_name:first")).toBe("Create link");
+    });
+    test.tags("desktop");
+    test("create a link with shortcut", async () => {
+        const { el } = await setupEditor(`<p>[]<br></p>`);
+        // open odoo command bar
+        await press(["ctrl", "k"]);
+        await waitFor('.o_command span[title="Create link"]');
+        // open link tool
+        await click(".o_command_name:first");
+        await waitFor(".o-we-linkpopover");
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="https://test.com">test.com[]</a></p>'
+        );
+    });
+    test.tags("desktop");
+    test("should be able to create link with ctrl+k and ctrl+k", async () => {
+        const { el } = await setupEditor(`<p>[]<br></p>`);
+        // Open odoo global command bar
+        await press(["ctrl", "k"]);
+        await waitFor('.o_command span[title="Create link"]');
+        // Choose the "create link" command to create a link in the editor
+        await press(["ctrl", "k"]);
+        await waitFor(".o-we-linkpopover");
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="https://test.com">test.com[]</a></p>'
+        );
+    });
+    test("should be able to create link with ctrl+k , and should make link on two existing characters", async () => {
+        const { el } = await setupEditor(`<p>H[el]lo</p>`);
+
+        await press(["ctrl", "k"]);
+        await animationFrame();
+        await press(["ctrl", "k"]);
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>H<a href="https://test.com">el[]</a>lo</p>'
+        );
+    });
+    test("Press enter to apply when create a link", async () => {
+        const { el } = await setupEditor(`<p><a>li[]nk</a></p>`);
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").fill("test.com");
+        await press("Enter");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="https://test.com">li[]nk</a></p>'
+        );
+    });
+    test("should trap focus within link popover when using Tab and Shift+Tab", async () => {
+        await setupEditor(`<p><a>li[]nk</a></p>`);
+        await expectElementCount(".o-we-linkpopover", 1);
+
+        await animationFrame();
+        expect(".o_we_href_input_link").toBeFocused();
+        // Tab through all focusable elements
+        await press("Tab");
+        await animationFrame();
+        expect("button:has(i.fa-upload)").toBeFocused();
+        await press("Tab");
+        await animationFrame();
+        expect("button[name='link_type']").toBeFocused();
+        await press("Tab");
+        await animationFrame();
+        expect(".form-check-input").toBeFocused();
+        await press("Tab");
+        await animationFrame();
+        expect(".o_we_discard_link").toBeFocused();
+
+        // One more Tab should wrap to first element
+        await press("Tab");
+        await animationFrame();
+        expect(".o_we_label_link").toBeFocused();
+
+        // Shift+Tab should wrap to Last element
+        await press(["Shift", "Tab"]);
+        await animationFrame();
+        expect(".o_we_discard_link").toBeFocused();
+    });
+    test("should not create a link via shortcut for partial selection inside contenteditable false", async () => {
+        const { el } = await setupEditor(`<p contenteditable="false">T[e]st</p>`);
+        await press(["ctrl", "k"]);
+        await animationFrame();
+        await click(".o_command_name:first");
+        await waitFor(".o_notification_manager .o_notification", { timeout: 1000 });
+        expect(queryOne(".o_notification_content").textContent).toBe(
+            "Unable to create a link on the current selection."
+        );
+        expect(getContent(el)).toBe(
+            '<p data-selection-placeholder=""><br></p><p contenteditable="false">T[e]st</p><p data-selection-placeholder="" style="margin: -9px 0px 8px;"><br></p>'
+        );
+        expect(queryOne(`p[contenteditable="false"]`).childNodes.length).toBe(1);
+    });
+});
+
+describe("link preview", () => {
+=======
+describe("Incorrect URL should be corrected", () => {
+    test("when edit a link's URL to 'test.com', the link's URL should be corrected", async () => {
+        const { el } = await setupEditor('<p>this is a <a href="http://test.com/">li[]nk</a></p>');
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("newtest.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>this is a <a href="https://newtest.com">li[]nk</a></p>'
+        );
+    });
+    test("when a link's URL is an email, the link's URL should start with mailto:", async () => {
+        const { el } = await setupEditor("<p>this is a <a>li[]nk</a></p>");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test@test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>this is a <a href="mailto:test@test.com">li[]nk</a></p>'
+        );
+    });
+    test("when a link's URL is an phonenumber, the link's URL should start with tel:", async () => {
+        const { el } = await setupEditor("<p>this is a <a>li[]nk</a></p>");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("+1234567890");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>this is a <a href="tel:+1234567890">li[]nk</a></p>'
+        );
+    });
+});
+
+describe("Link creation", () => {
+    describe("Creation by space", () => {
+        test("typing valid URL + space should convert to link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "http://google.co.in");
+            await insertSpace(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.co.in">http://google.co.in</a>&nbsp;[]</p>'
+            );
+        });
+        test("typing valid URL without protocol + space should convert to https link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "google.com");
+            await insertSpace(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="https://google.com">google.com</a>&nbsp;[]</p>'
+            );
+        });
+        test("typing valid http URL + space should convert to http link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "http://google.com");
+            await insertSpace(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.com">http://google.com</a>&nbsp;[]</p>'
+            );
+        });
+        test("typing invalid URL + space should not convert to link", async () => {
+            const { editor, el } = await setupEditor("<p>[]</p>");
+            await insertText(editor, "www.odoo");
+            await insertText(editor, " ");
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>www.odoo []</p>");
+        });
+    });
+    describe("Creation by powerbox", () => {
+        test("click on link command in powerbox should not (yet) create a link element and open the linkpopover", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            expect(".active .o-we-command-name").toHaveText("Link");
+
+            await click(".o-we-command-name:first");
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>ab[]</p>");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(".o-we-linkpopover input.o_we_label_link").toBeFocused({
+                message: "should focus label input by default, when we don't have a label",
+            });
+        });
+
+        test("when create a new link by powerbox and not input anything, the link should be removed", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>ab</p>");
+            // simulate click outside
+            const pNode = queryOne("p");
+            setSelection({
+                anchorNode: pNode,
+                anchorOffset: 0,
+                focusNode: pNode,
+                focusOffset: 0,
+            });
+            await animationFrame();
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[]ab</p>");
+        });
+        test("when create a new link by powerbox and not input anything, the apply link button should be disable", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await waitFor(".o-we-linkpopover");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>ab</p>");
+            expect(".o_we_apply_link").toHaveAttribute("disabled");
+        });
+        test("when create a new link by powerbox and only input the URL, the link should be created with corrected https URL", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill("test.com");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>ab<a href="https://test.com">test.com[]</a></p>'
+            );
+        });
+        test("Should be able to insert link on empty p", async () => {
+            const { editor, el } = await setupEditor("<p>[]<br></p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/">http://test.test/[]</a></p>'
+            );
+        });
+        test("Should be able to insert button on empty p", async () => {
+            const { editor, el } = await setupEditor("<p>[]<br></p>");
+            await insertText(editor, "/button");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/" class="btn btn-primary">http://test.test/[]</a></p>'
+            );
+        });
+        test("Should keep http protocol on valid http url", async () => {
+            const { editor, el } = await setupEditor("<p>[]<br></p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://google.com"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.com">http://google.com[]</a></p>'
+            );
+        });
+        test("should insert a link and preserve spacing", async () => {
+            const { editor, el } = await setupEditor("<p>a []&nbsp;&nbsp;b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a <a href="http://test.test/">link[]</a>&nbsp;&nbsp;b</p>'
+            );
+        });
+        test("should insert a link then create a new <p>", async () => {
+            const { editor, el } = await setupEditor("<p>ab[]</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            splitBlock(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                `<p>ab<a href="http://test.test/">link</a></p><p o-we-hint-text='Type "/" for commands' class="o-we-hint">[]<br></p>`
+            );
+        });
+        test("should insert a link then create a new <p>, and another character", async () => {
+            const { editor, el } = await setupEditor("<p>a[]b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            splitBlock(editor);
+            await insertText(editor, "D");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.test/">link</a></p><p>D[]b</p>'
+            );
+        });
+        test("should insert a link then insert a <br>", async () => {
+            const { editor, el } = await setupEditor("<p>a[]b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            insertLineBreak(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.test/">link</a><br>[]b</p>'
+            );
+        });
+        test("should insert a link then insert a <br> and another character", async () => {
+            const { editor, el } = await setupEditor("<p>a[]b</p>");
+            await insertText(editor, "/link");
+            await animationFrame();
+            await click(".o-we-command-name:first");
+            await contains(".o-we-linkpopover input.o_we_label_link").fill("link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").fill(
+                "http://test.test/"
+            );
+            // press("Enter");
+            insertLineBreak(editor);
+            await insertText(editor, "D");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.test/">link</a><br>D[]b</p>'
+            );
+        });
+    });
+    describe("Creation by toolbar", () => {
+        test("should convert all selected text to link", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/">Hello[]</a></p>'
+            );
+        });
+        test("discard should close the popover (in iframe)", async () => {
+            await setupEditor("<p>[Hello]</p>", { props: { iframe: true } });
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            await click(".o_we_discard_link");
+            await animationFrame();
+            expect(".o-we-linkpopover").toHaveCount(0);
+        });
+        test("should convert valid url to https link", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "google.com"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="https://google.com">Hello[]</a></p>'
+            );
+        });
+        test("should convert valid http url to http link", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://google.com"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://google.com">Hello[]</a></p>'
+            );
+        });
+        test("should convert all selected text to link and keep style except color", async () => {
+            const { el } = await setupEditor(
+                '<p>Hello this is [a <b>new</b> <u>link</u> <span style="color:red">keeping</span> style]!</p>'
+            );
+            await waitFor(".o-we-toolbar");
+            click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>Hello this is <a href="http://test.test/">a <b>new</b> <u>link</u> keeping style[]</a>!</p>'
+            );
+        });
+        test("should convert all selected text to link and keep style except bgclor", async () => {
+            const { el } = await setupEditor(
+                '<p>Hello this is [a <b>new</b> <u>link</u> <span style="background-color:red">keeping</span> style]!</p>'
+            );
+            await waitFor(".o-we-toolbar");
+            click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>Hello this is <a href="http://test.test/">a <b>new</b> <u>link</u> keeping style[]</a>!</p>'
+            );
+        });
+        test("should convert all selected text to link and keep style except color (2)", async () => {
+            const { el } = await setupEditor(
+                '<p>Hello this is a <b>ne[w</b> <u>link</u> <span style="color:red">keep]ing</span> style!</p>'
+            );
+            await waitFor(".o-we-toolbar");
+            click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>Hello this is a <b>ne</b><a href="http://test.test/"><b>w</b> <u>link</u> keep[]</a><span style="color:red">ing</span> style!</p>'
+            );
+        });
+        test("should set the link on two existing characters", async () => {
+            const { el } = await setupEditor("<p>H[el]lo</p>");
+            await waitFor(".o-we-toolbar");
+            // link button should be enabled
+            expect('.o-we-toolbar button[name="link"]').not.toHaveClass("disabled");
+            expect('.o-we-toolbar button[name="link"]').not.toHaveAttribute("disabled");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>H<a href="http://test.test/">el[]</a>lo</p>'
+            );
+        });
+        test("should not allow to create a link if selection span multiple block", async () => {
+            const { el } = await setupEditor("<p>H[ello</p><p>wor]ld</p>");
+            await waitFor(".o-we-toolbar");
+            // link button should be disabled
+            expect('.o-we-toolbar button[name="link"]').toHaveClass("disabled");
+            expect('.o-we-toolbar button[name="link"]').toHaveAttribute("disabled");
+            await click('.o-we-toolbar button[name="link"]');
+            expect(getContent(el)).toBe("<p>H[ello</p><p>wor]ld</p>");
+        });
+        test("when you open link popover, url input should be focus by default", async () => {
+            const { el } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(".o-we-linkpopover input.o_we_href_input_link").toBeFocused();
+
+            await fill("test.com");
+            await waitFor(".o_we_apply_link:not([disabled])");
+            await click(".o_we_apply_link");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="https://test.com">Hello[]</a></p>'
+            );
+        });
+        test("when you open image link popover, url input should be focus by default", async () => {
+            const { el } = await setupEditor(`<p>[<img src="${base64Img}">]</p>`);
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(".o-we-linkpopover input.o_we_href_input_link").toBeFocused();
+
+            await press("escape");
+            await expectElementCount(".o-we-linkpopover", 0);
+            expect(getContent(el)).toBe(`<p>[<img src="${base64Img}">]</p>`);
+        });
+        test("should be correctly unlink/link", async () => {
+            const { el } = await setupEditor('<p>aaaa[b<a href="http://test.com/">cd</a>e]f</p>');
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-unlink");
+            await tick();
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>aaaa[bcde]f</p>");
+            const pNode = queryOne("p");
+            setSelection({
+                anchorNode: pNode.childNodes[1],
+                anchorOffset: 1,
+                focusNode: pNode.childNodes[0],
+                focusOffset: 3,
+            });
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>aaa<a href="http://test.test/">ab[]</a>cdef</p>'
+            );
+        });
+        test("should remove link when click away without inputting url", async () => {
+            const { el } = await setupEditor("<p>H[el]lo</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            const pNode = queryOne("p");
+            setSelection({
+                anchorNode: pNode,
+                anchorOffset: 0,
+                focusNode: pNode,
+                focusOffset: 0,
+            });
+            await tick();
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[]Hello</p>");
+        });
+        test("when selection includes partially a link and click the link icon in toolbar, the link should be extended", async () => {
+            const { el } = await setupEditor('<p>a[b<a href="http://test.com/">c]d</a>ef</p>');
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-link");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.com/">bcd[]</a>ef</p>'
+            );
+        });
+        test("when selection includes a link and click the link icon in toolbar, the link should be extended", async () => {
+            const { el } = await setupEditor('<p>a[b<a href="http://test.com/">cd</a>e]f</p>');
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-link");
+            await expectElementCount(".o-we-linkpopover", 1);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p>a<a href="http://test.com/">bcde[]</a>f</p>'
+            );
+        });
+        test("when create a link on selection which doesn't include a link, it should create a new one", async () => {
+            await setupEditor(
+                '<p><strong>abc<a href="http://test.com/">de</a>te[st</strong> m]e</p>'
+            );
+            await waitFor(".o-we-toolbar");
+
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(".o_we_label_link").toHaveValue("st m");
+            expect(".o_we_href_input_link").toHaveValue("");
+        });
+        test("create a link and undo it (1)", async () => {
+            const { el, editor } = await setupEditor("<p>[Hello]</p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            // not validated link shouldn't affect the DOM yet
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[Hello]</p>");
+            await contains(".o-we-linkpopover input.o_we_href_input_link", { timeout: 1500 }).edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><a href="http://test.test/">Hello[]</a></p>'
+            );
+
+            undo(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[Hello]</p>");
+        });
+        test("create a link and undo it (2)", async () => {
+            const { el, editor } = await setupEditor("<p><b>[Hello]</b></p>");
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            // not validated link shouldn't affect the DOM yet
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p><b>[Hello]</b></p>");
+            await contains(".o-we-linkpopover input.o_we_href_input_link").edit(
+                "http://test.test/"
+            );
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                '<p><b><a href="http://test.test/">Hello[]</a></b></p>'
+            );
+            undo(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe("<p><b>[Hello]</b></p>");
+        });
+        test("extend a link on selection and undo it", async () => {
+            const { el, editor } = await setupEditor(
+                `<p>[<a href="https://www.test.com">Hello</a> my friend]</p>`
+            );
+            await waitFor(".o-we-toolbar");
+            await click(".o-we-toolbar .fa-link");
+            await waitFor(".o-we-linkpopover", { timeout: 1500 });
+            expect(queryFirst(".o-we-linkpopover a").href).toBe("https://www.test.com/");
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                `<p><a href="https://www.test.com">Hello my friend[]</a></p>`
+            );
+
+            undo(editor);
+            expect(cleanLinkArtifacts(getContent(el))).toBe(
+                `<p>[<a href="https://www.test.com">Hello</a> my friend]</p>`
+            );
+        });
+    });
+});
+
+describe.tags("desktop");
+describe("Link formatting in the popover", () => {
+    test("click on link, the link popover should load the current format correctly", async () => {
+        await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-fill-primary">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+        expect(".o_we_label_link").toHaveValue("link2");
+        expect(".o_we_href_input_link").toHaveValue("http://test.com/");
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Primary");
+    });
+    test("after changing the link format, the link should be updated", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-fill-secondary">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Secondary");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Primary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            `<p><a href="http://test.com/" class="btn btn-fill-primary">link2</a></p>`
+        );
+    });
+    test("after changing the link format, the link should be updated (2)", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Secondary");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Primary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-primary">link2</a></p>'
+        );
+    });
+    test("after changing the link format, the link should be updated (3)", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="random-css-class btn btn-outline-secondary text-muted">link2[]</a></p>'
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        expect(queryOne("button[name='link_type']").textContent).toBe("Button Secondary");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Primary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            `<p><a href="http://test.com/" class="random-css-class text-muted btn btn-outline-primary">link2</a></p>`
+        );
+    });
+    test("after applying the link format, the link's format should be updated", async () => {
+        const { el } = await setupEditor('<p><a href="http://test.com/">link2[]</a></p>');
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+        expect(queryOne("button[name='link_type']").textContent).toBe("Link");
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Secondary')");
+        await animationFrame();
+
+        await click(".o_we_apply_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>'
+        );
+    });
+    const styleForceColor = `p > a.btn { color: black !important; border-color: gray !important }`;
+    test("custom link format fill with solid color should be stored as background-color", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>',
+            {
+                config: {
+                    allowCustomStyle: true,
+                },
+                styleContent: styleForceColor,
+            }
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Custom')");
+        await animationFrame();
+        await click(".o_we_color_preview.custom-fill-picker");
+        await animationFrame();
+        await click('[data-color="#FF9C00"]');
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-custom" style="color: rgb(0, 0, 0); background-color: #FF9C00; border-width: 1px; border-color: rgb(128, 128, 128); border-style: solid; ">link2</a></p>'
+        );
+    });
+    test("custom link format fill with gradient should be stored as background-image", async () => {
+        const { el } = await setupEditor(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2[]</a></p>',
+            {
+                config: {
+                    allowCustomStyle: true,
+                },
+                styleContent: styleForceColor,
+            }
+        );
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Custom')");
+        await animationFrame();
+        await click(".o_we_color_preview.custom-fill-picker");
+        await animationFrame();
+        await click(".gradient-tab");
+        await animationFrame();
+        await click(".o_gradient_color_button");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-custom" style="color: rgb(0, 0, 0); background-image: linear-gradient(135deg, rgb(255, 204, 51) 0%, rgb(226, 51, 255) 100%); border-width: 1px; border-color: rgb(128, 128, 128); border-style: solid; ">link2</a></p>'
+        );
+    });
+    test("clicking the discard button should revert the link format", async () => {
+        const { el } = await setupEditor('<p><a href="http://test.com/">link1[]</a></p>');
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await contains(".o-we-linkpopover input.o_we_label_link").edit("link2");
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Secondary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/" class="btn btn-secondary">link2</a></p>'
+        );
+        await click(".o_we_discard_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="http://test.com/">link1[]</a></p>'
+        );
+    });
+    test("should close link popover on discard without input", async () => {
+        const { el, editor } = await setupEditor("<p>[]<br></p>");
+        await insertText(editor, "/link");
+        await animationFrame();
+        await click(".o-we-command-name:first");
+        await animationFrame();
+        await waitFor(".o-we-linkpopover");
+
+        await contains(".o_we_discard_link").click();
+        await expectElementCount(".o-we-linkpopover", 0);
+        expect(getContent(el)).toBe(
+            `<p o-we-hint-text='Type "/" for commands' class="o-we-hint">[]<br></p>`
+        );
+    });
+    test("clicking the discard button should revert the link creation", async () => {
+        const { el } = await setupEditor("<p>[link1]</p>");
+        await waitFor(".o-we-toolbar");
+        await click(".o-we-toolbar .fa-link");
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("#", {
+            confirm: false,
+        });
+
+        await click("button[name='link_type']");
+        await animationFrame();
+        await click(".o-we-link-type-dropdown .dropdown-item:contains('Button Secondary')");
+        await animationFrame();
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="#" class="btn btn-secondary">link1</a></p>'
+        );
+        await click(".o_we_discard_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe("<p>[link1]</p>");
+        await animationFrame();
+        await waitForNone(".o-we-linkpopover"); // Popover should be closed.
+        await animationFrame();
+        await waitFor(".o-we-toolbar"); // Toolbar should re open.
+    });
+    test("when no label input, the link should have the content of the url", async () => {
+        const { el, editor } = await setupEditor("<p>ab[]</p>");
+        await insertText(editor, "/link");
+        await animationFrame();
+        await click(".o-we-command-name:first");
+        await waitFor(".o-we-linkpopover");
+
+        queryOne(".o_we_href_input_link").focus();
+        for (const char of "newtest.com") {
+            await press(char);
+        }
+        await animationFrame();
+        await click(".o_we_apply_link");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>ab<a href="https://newtest.com">newtest.com[]</a></p>'
+        );
+    });
+    test("link_type dropdown should show a preview of preset with primary and secondary color.", async () => {
+        const { el } = await setupEditor(`<p><a href="http://test.com/">link1[]</a></p>`);
+        await waitFor(".o-we-linkpopover");
+        await click(".o_we_edit_link");
+        await animationFrame();
+        await click("button[name='link_type']");
+        await animationFrame();
+        const dropdownItems = queryAll(".o-we-link-type-dropdown .dropdown-item span");
+        expect(dropdownItems[0]).toHaveStyle({ color: "rgb(0, 143, 140)" });
+        expect(dropdownItems[1]).toHaveClass("btn btn-primary btn-sm");
+        expect(dropdownItems[2]).toHaveClass("btn btn-secondary btn-sm");
+        await click(dropdownItems[1]);
+        await animationFrame();
+        expect("button[name='link_type'] span").toHaveClass("btn btn-primary btn-sm");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            `<p><a href="http://test.com/" class="btn btn-primary">link1</a></p>`
+        );
+    });
+});
+
+describe("shortcut", () => {
+    test("create link shortcut should be at the first", async () => {
+        const { editor } = await setupEditor(`<p>[]</p>`);
+        editor.services.command.add("A test command", () => {}, {
+            hotkey: "alt+k",
+            category: "app",
+        });
+
+        await press(["ctrl", "k"]);
+        await animationFrame();
+        expect(queryText(".o_command_name:first")).toBe("Create link");
+    });
+    test.tags("desktop");
+    test("create a link with shortcut", async () => {
+        const { el } = await setupEditor(`<p>[]<br></p>`);
+        // open odoo command bar
+        await press(["ctrl", "k"]);
+        await waitFor('.o_command span[title="Create link"]');
+        // open link tool
+        await click(".o_command_name:first");
+        await waitFor(".o-we-linkpopover");
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="https://test.com">test.com[]</a></p>'
+        );
+    });
+    test.tags("desktop");
+    test("should be able to create link with ctrl+k and ctrl+k", async () => {
+        const { el } = await setupEditor(`<p>[]<br></p>`);
+        // Open odoo global command bar
+        await press(["ctrl", "k"]);
+        await waitFor('.o_command span[title="Create link"]');
+        // Choose the "create link" command to create a link in the editor
+        await press(["ctrl", "k"]);
+        await waitFor(".o-we-linkpopover");
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="https://test.com">test.com[]</a></p>'
+        );
+    });
+    test("should be able to create link with ctrl+k , and should make link on two existing characters", async () => {
+        const { el } = await setupEditor(`<p>H[el]lo</p>`);
+
+        await press(["ctrl", "k"]);
+        await animationFrame();
+        await press(["ctrl", "k"]);
+        await contains(".o-we-linkpopover input.o_we_href_input_link").edit("test.com");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p>H<a href="https://test.com">el[]</a>lo</p>'
+        );
+    });
+    test("Press enter to apply when create a link", async () => {
+        const { el } = await setupEditor(`<p><a>li[]nk</a></p>`);
+
+        await contains(".o-we-linkpopover input.o_we_href_input_link").fill("test.com");
+        await press("Enter");
+        expect(cleanLinkArtifacts(getContent(el))).toBe(
+            '<p><a href="https://test.com">li[]nk</a></p>'
+        );
+    });
+    test("should trap focus within link popover when using Tab and Shift+Tab", async () => {
+        await setupEditor(`<p><a>li[]nk</a></p>`);
+        await expectElementCount(".o-we-linkpopover", 1);
+
+        await animationFrame();
+        expect(".o_we_href_input_link").toBeFocused();
+        // Tab through all focusable elements
+        await press("Tab");
+        await animationFrame();
+        expect("button:has(i.fa-upload)").toBeFocused();
+        await press("Tab");
+        await animationFrame();
+        expect("button[name='link_type']").toBeFocused();
+        await press("Tab");
+        await animationFrame();
+        expect(".form-check-input").toBeFocused();
+        await press("Tab");
+        await animationFrame();
+        expect(".o_we_discard_link").toBeFocused();
+
+        // One more Tab should wrap to first element
+        await press("Tab");
+        await animationFrame();
+        expect(".o_we_label_link").toBeFocused();
+
+        // Shift+Tab should wrap to Last element
+        await press(["Shift", "Tab"]);
+        await animationFrame();
+        expect(".o_we_discard_link").toBeFocused();
+    });
+    test("should not create a link via shortcut for partial selection inside contenteditable false", async () => {
+        await setupEditor(`<p contenteditable="false">T[e]st</p>`);
+        await press(["ctrl", "k"]);
+        await animationFrame();
+        expect('.o_command span[title="Create link"]').toHaveCount(0);
+    });
+});
+
+describe("link preview", () => {
+>>>>>>> 410720137e6396f3751387edfff25e1d5ff4f1c3
     test("test internal link preview", async () => {
         onRpc("/html_editor/link_preview_internal", () => ({
             description: markup("Test description"),
