@@ -37,6 +37,17 @@ export class PurchaseOrderLineProductField extends ProductLabelSectionAndNoteFie
         return this.props.record.data.is_configurable_product;
     }
 
+    get label() {
+        let label = this.props.record.data.name;
+        if (label.includes(this.productName)) {
+            label = label.replace(this.productName, "");
+            if (label.includes("\n")) {
+                label = label.replace("\n", "");
+            }
+        }
+        return label;
+    }
+
     async _onProductTemplateUpdate() {
         const result = await this.orm.call(
             'product.template',
