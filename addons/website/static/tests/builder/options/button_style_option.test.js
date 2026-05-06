@@ -18,8 +18,6 @@ test("fill color preview shows the hover fill color in outline mode", async () =
     // Set a background color
     await contains("[data-label=Fill] .o_we_color_preview").click();
     await contains(".o_color_button[data-color='#0000FF']").click();
-    // Necessary because of the requestAnimationFrame in ButtonStyleOption.getButtonStyle
-    await animationFrame();
 
     expect(":iframe p > a").toHaveStyle(
         "background-color: rgba(0, 0, 0, 0); background-image: none",
@@ -40,8 +38,6 @@ test("fill color preview shows the hover fill color in outline mode", async () =
     const gradientButton = queryFirst(".o_gradient_color_button");
     const gradient = gradientButton.dataset.color;
     await contains(gradientButton).click();
-    // Necessary because of the requestAnimationFrame in ButtonStyleOption.getButtonStyle
-    await animationFrame();
 
     expect(":iframe p > a").toHaveStyle(
         "background-color: rgba(0, 0, 0, 0); background-image: none",
@@ -91,15 +87,17 @@ test("should preview button styles in dropdown", async () => {
 
     await contains(":iframe p > a.test-target").click();
     // primary count=2 because it's shown both in dropdown list and trigger
-    expect(".o-hb-button-style-preview-primary").toHaveCount(2);
-    expect(".o-hb-button-style-preview-secondary").toHaveCount(1);
-    expect(".o-hb-button-style-preview-custom").toHaveCount(1);
+    expect(".o-hb-button-style-preview.btn-primary").toHaveCount(2);
+    expect(".o-hb-button-style-preview.btn-secondary").toHaveCount(1);
+    expect(".o-hb-button-style-preview.btn-custom").toHaveCount(1);
 
     const primaryStyle = getComputedStyle(queryOne(":iframe .btn-primary.test-target"));
     const secondaryStyle = getComputedStyle(queryOne(":iframe .btn-secondary.test-target"));
+    // Note: border-width preview is clamped and has its own test
     const previewVariables = [
         "background-color",
-        "border",
+        "border-color",
+        "border-style",
         "border-radius",
         "color",
         "font-family",
@@ -108,21 +106,44 @@ test("should preview button styles in dropdown", async () => {
     ];
 
     previewVariables.forEach((v) => {
-        expect(".o-hb-button-style-preview-primary").toHaveStyle(`${v}: ${primaryStyle[v]}`);
-        expect(".o-hb-button-style-preview-secondary").toHaveStyle(`${v}: ${secondaryStyle[v]}`);
+        expect(".o-hb-button-style-preview.btn-primary").toHaveStyle(`${v}: ${primaryStyle[v]}`);
+        expect(".o-hb-button-style-preview.btn-secondary").toHaveStyle(
+            `${v}: ${secondaryStyle[v]}`
+        );
     });
 });
 
 test("should have a button linking to theme tab", async () => {
+    await setupWebsiteBuilder('<p><a href="#" class="btn btn-primary test-target">clickme</a></p>');
+
+    await contains(":iframe p > a.test-target").click();
+    await contains("a.o-hb-button-style-btn-edit").click();
+    await animationFrame();
+    expect("button[data-name='theme']").toHaveClass("active");
+});
+
+test("preview button border width should be limited", async () => {
     await setupWebsiteBuilder(
-        '<p><a href="#" class="btn btn-primary test-target">clickme</a></p>',
+        `<p>
+            <a href="#" class="btn btn-custom test-target">clickme</a>
+        </p>`,
         {
             loadIframeBundles: true,
         }
     );
 
     await contains(":iframe p > a.test-target").click();
-    await contains("a.o-hb-button-style-btn-edit").click();
-    await animationFrame();
-    expect("button[data-name='theme']").toHaveClass("active");
+    await contains(".options-container [data-label=Border] input").edit("3", {
+        confirm: "enter",
+    });
+    expect(".options-container .o-hb-select-toggle .o-hb-button-style-preview").toHaveStyle({
+        "border-width": "3px",
+    });
+
+    await contains(".options-container [data-label=Border] input").edit("42", {
+        confirm: "enter",
+    });
+    expect(".options-container .o-hb-select-toggle .o-hb-button-style-preview").toHaveStyle({
+        "border-width": "8px",
+    });
 });

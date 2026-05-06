@@ -1,8 +1,34 @@
 .o-hb-button-style-preview {
+    @extend %o-preview-alpha-background;
+    --PreviewAlphaBg-background-size: 35px;
+
     height: 30px;
+    width: 50px;
+
     display: flex;
     align-items: center;
     justify-content: center;
+
+
+    border-width: clamp(0px, var(--o-hb-button-preview-border-width), 8px);
+
+    // Mitigate a subpixel leakage of the preview-alpha background that
+    // happens on the rounded borders
+    overflow: hidden;
+    &::before, &::after {
+        border-radius: 0px;
+    }
+    &:not(.o-has-alpha)::before {
+        background-image: none;
+    }
+
+    // Remove hover effects
+    &:hover {
+        background-color: inherit;
+        color: inherit;
+        filter: none;
+        box-shadow: none;
+    }
 }
 
 .o-hb-button-style-btn-edit {
