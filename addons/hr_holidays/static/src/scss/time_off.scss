@@ -186,3 +186,10 @@
         }
     }
 }
+
+.o_field_max_negative {
+    max-width: 60px !important;
+    min-width: 40px !important;
+    width: 60px !important;
+    flex: 0 0 60px !important;
+}
