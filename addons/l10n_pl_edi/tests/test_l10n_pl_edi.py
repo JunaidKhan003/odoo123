@@ -141,7 +141,7 @@ class TestL10nPlEdi(AccountTestInvoicingCommon, CronMixinCase):
         It simulates a simple sale of a product.
         """
         self.standard_invoice.action_post()
-        self._assert_export_invoice(self.standard_invoice, "standert_fa3_format.xml")
+        self._assert_export_invoice(self.standard_invoice, "standard_fa3_format.xml")
 
     @freeze_time('2026-01-23')
     def test_scenario_correction_standard(self):
@@ -169,7 +169,7 @@ class TestL10nPlEdi(AccountTestInvoicingCommon, CronMixinCase):
         credit_note = invoice.reversal_move_ids
         credit_note.action_post()
 
-        self._assert_export_invoice(credit_note, 'standerd_fa3_credit_note.xml')
+        self._assert_export_invoice(credit_note, 'standard_fa3_credit_note.xml')
 
     @freeze_time('2026-01-23')
     def test_payment_logic_partial_mixed_methods(self):
