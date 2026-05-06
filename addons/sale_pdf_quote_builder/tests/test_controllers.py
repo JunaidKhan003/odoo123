@@ -15,6 +15,7 @@ class TestUpload(HttpCase):
         resp = self.url_open(
             "/sale_pdf_quote_builder/quotation_document/upload", data=data, files=files
         )
+
         self.assertEqual(resp.status_code, 422)
         self.assertEqual(resp.headers["Content-Type"], "application/json; charset=utf-8")
         self.assertEqual(

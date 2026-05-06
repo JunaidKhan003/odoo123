@@ -2133,7 +2133,7 @@ class SaleOrder(models.Model):
     def _discard_tracking(self):
         self.ensure_one()
         return (
-            self.state == "draft" and request and request.env.context.get("catalog_skip_tracking")
+            self.state == "draft" and self and self.env.context.get("catalog_skip_tracking")
         )
 
     def _track_finalize(self):
