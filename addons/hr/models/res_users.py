@@ -352,4 +352,19 @@ class ResUsers(models.Model):
         super()._store_im_status_fields(res)
         if res.is_for_internal_users():
             # sudo: res.users - internal users can access employee information for the IM status
-            res.many("employee_ids", "_store_im_status_fields", sudo=True)
+            employees_by_user = self._get_all_employees_by_user()
+            res.many(
+                "employee_ids",
+                "_store_im_status_fields",
+                sudo=True,
+                value=lambda user: employees_by_user.get(user.id, self.env["hr.employee"]),
+            )
+
+    def _get_all_employees_by_user(self):
+        """Fetch employees across all companies, bypassing the employee_ids domain."""
+        groups = self.env["hr.employee"].sudo()._read_group(
+            [("user_id", "in", self.ids)],
+            groupby=["user_id"],
+            aggregates=["id:recordset"],
+        )
+        return {user.id: employees for user, employees in groups}
