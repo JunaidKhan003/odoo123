@@ -73,7 +73,7 @@ patch(PosStore.prototype, {
         return order;
     },
     shouldSelectPreset(order) {
-        return order.isDirectSale && this.config.available_preset_ids.length > 1;
+        return order.isDirectSale && this.config.available_preset_ids.length > 1 && !order.isRefund;
     },
     async preSyncAllOrders(orders) {
         if (this.config.module_pos_restaurant) {

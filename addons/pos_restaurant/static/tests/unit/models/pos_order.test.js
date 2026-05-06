@@ -1,7 +1,7 @@
 import { test, describe, expect } from "@odoo/hoot";
 import { setupPosEnv, getFilledOrder } from "@point_of_sale/../tests/unit/utils";
 import { definePosModels } from "@point_of_sale/../tests/unit/data/generate_model_definitions";
-import { serverState } from "@web/../tests/web_test_helpers";
+import { serverState, patchWithCleanup } from "@web/../tests/web_test_helpers";
 
 definePosModels();
 
@@ -72,5 +72,15 @@ describe("pos.order restaurant patches", () => {
         course2.fired = true;
         order.ensureCourseSelection();
         expect(order.getSelectedCourse().uuid).toBe(course1.uuid);
+    });
+
+    test("shouldSelectPreset for refund order", async () => {
+        const store = await setupPosEnv();
+        const order = store.addNewOrder();
+        patchWithCleanup(order, {
+            isDirectSale: true,
+            isRefund: true,
+        });
+        expect(store.shouldSelectPreset(order)).toBe(false);
     });
 });
