@@ -1213,6 +1213,19 @@ class Website(models.Model):
         """
         return json_scriptsafe.dumps(self._prepare_ecommerce_store_markup_data(), indent=2)
 
+    def get_extra_spec_fields_by_category(self):
+        """Return a dict mapping category (or False) to extra fields for this website.
+
+        :return: dict {product.attribute.category}
+        """
+        extra_fields = self.shop_extra_field_ids
+        result = {}
+        for extra_field in extra_fields:
+            key = extra_field.category_id or False
+            result.setdefault(key, self.env["website.sale.extra.field"])
+            result[key] |= extra_field
+        return result
+
     def _get_product_available_qty(self, product, **_kwargs):
         """Give the available quantity of a given product.
 
