@@ -32,11 +32,27 @@ test.skip("Form view not scrolled when switching record", async () => {
             display_name: "Partner 2",
         },
     ]);
+<<<<<<< 9f84cf6adb5138fc49f62ce933cfcbb158f046bf
     const messages = range(60).map((id) => ({
         body: "not empty",
         model: "res.partner",
         res_id: id < 29 ? partnerId_1 : partnerId_2,
     }));
+||||||| c7f05ae216de64d1f8e76e332bc6dd9cf11ce657
+    const messages = [...Array(60).keys()].map((id) => {
+        return {
+            body: "not empty",
+            model: "res.partner",
+            res_id: id < 29 ? partnerId_1 : partnerId_2,
+        };
+    });
+=======
+    const messages = [...Array(60).keys()].map((id) => ({
+        body: "not empty",
+        model: "res.partner",
+        res_id: id < 29 ? partnerId_1 : partnerId_2,
+    }));
+>>>>>>> c5b72705958dde14d058ba814f9f9065446bcbf5
     pyEnv["mail.message"].create(messages);
     patchUiSize({ size: SIZES.LG });
     await start();
