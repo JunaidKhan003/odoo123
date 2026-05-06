@@ -59,7 +59,7 @@ class CalendarEventDeleteWizard(models.TransientModel):
         :return: Client action to reload the page.
         """
         self.ensure_one()
-        if self.delete in ['one', None]:
+        if self.delete in ['one', False]:
             self.calendar_event_id.unlink()
         elif self.delete == 'next':
             self.calendar_event_id.recurrence_id.calendar_event_ids.filtered(lambda event: event.start >= self.calendar_event_id.start).unlink()
