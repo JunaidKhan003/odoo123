@@ -11,7 +11,7 @@ class MailBot(models.AbstractModel):
     _name = 'mail.bot'
     _description = 'Mail Bot'
 
-    def _apply_logic(self, channel, values, command=None):
+    def _apply_logic(self, channel, message, command=None):
         """ Apply bot logic to generate an answer (or not) for the user
         The logic will only be applied if odoobot is in a chat with a user or
         if someone pinged odoobot.
@@ -22,10 +22,10 @@ class MailBot(models.AbstractModel):
         """
         channel.ensure_one()
         odoobot_id = self.env['ir.model.data']._xmlid_to_res_id("base.partner_root")
-        if values.get("author_id") == odoobot_id or values.get("message_type") != "comment" and not command:
+        if message.author_id.id == odoobot_id or message.message_type != "comment" and not command:
             return
-        body = values.get("body", "").replace("\xa0", " ").strip().lower().strip(".!")
-        if answer := self._get_answer(channel, body, values, command):
+        body = message.body.replace("\xa0", " ").strip().lower().strip(".!")
+        if answer := self._get_answer(channel, body, message, command):
             answers = answer if isinstance(answer, list) else [answer]
             for ans in answers:
                 channel.sudo().message_post(
@@ -51,7 +51,7 @@ class MailBot(models.AbstractModel):
             "paperclip_icon": Markup("<i class='fa fa-paperclip' aria-hidden='true'/>"),
         }
 
-    def _get_answer(self, channel, body, values, command=False):
+    def _get_answer(self, channel, body, message, command=False):
         odoobot = self.env.ref("base.partner_root")
         # onboarding
         odoobot_state = self.env.user.odoobot_state
