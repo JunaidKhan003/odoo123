@@ -261,12 +261,12 @@
                     class="s_website_form_input form-check-input"
                     t-att-id="recordId"
                     t-att-name="this.field.name"
-                    t-att="{checked: record.selected and 'checked' or None}"
-                    t-att-value="record.id"
+                    t-att="{checked: this.record.selected and 'checked' or None}"
+                    t-att-value="this.record.id"
                     t-att-required="this.field.required || this.field.modelRequired || None"
                 />
                 <label class="form-check-label s_website_form_check_label" t-att-for="recordId">
-                    <t t-out="record.display_name"/>
+                    <t t-out="this.record.display_name"/>
                 </label>
             </div>
         </div>
@@ -349,12 +349,12 @@
                     class="s_website_form_input form-check-input"
                     t-att-id="recordId"
                     t-att-name="this.field.name"
-                    t-att="{checked: record.selected and 'checked' or None}"
-                    t-att-value="record.id"
+                    t-att="{checked: this.record.selected and 'checked' or None}"
+                    t-att-value="this.record.id"
                     t-att-required="this.field.required || this.field.modelRequired || None"
                 />
                 <label class="form-check-label s_website_form_check_label" t-att-for="recordId">
-                    <t t-out="record.display_name"/>
+                    <t t-out="this.record.display_name"/>
                 </label>
             </div>
         </div>
