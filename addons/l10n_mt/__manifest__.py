@@ -7,6 +7,12 @@
     'description': """
 Malta basic package that contains the chart of accounts, the taxes, tax reports, etc.
     """,
+<<<<<<< 48052d4da6f0d44c558a58e2f3677f1ddbfeec4f
+||||||| b5d2706e92ac446b1a9c2b9503a8d1ee2b26ffb7
+    'version': '1.0',
+=======
+    'version': '1.1',
+>>>>>>> 8921186850e31c53072d49a5dc760192f3edb902
     'category': 'Accounting/Localizations/Account Charts',
     'depends': [
         'account',
