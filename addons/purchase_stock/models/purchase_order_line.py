@@ -285,6 +285,19 @@ class PurchaseOrderLine(models.Model):
         location_final = self.location_final_id or self.order_id._get_final_location_record()
         if location_final and location_final._child_of(location_dest):
             location_dest = location_final
+        # Reuse the destination of an open pending move on the same picking
+        # when it is a sub-location of the final destination (e.g. a
+        # reception bay manually picked by the user). Without this
+        # alignment, a negative leftover produced on a quantity decrease
+        # would not match the pending move during ``_merge_moves`` and
+        # would be converted into a spurious return.
+        pending_dest = self.move_ids.filtered(
+            lambda m: m.picking_id == picking
+            and m.state not in ('done', 'cancel')
+            and not m._is_purchase_return()
+        )[:1].location_dest_id
+        if pending_dest and location_final and pending_dest._child_of(location_final):
+            location_dest = pending_dest
         date_planned = self.date_planned or self.order_id.date_planned
         return {
             # truncate to 2000 to avoid triggering index limit error
