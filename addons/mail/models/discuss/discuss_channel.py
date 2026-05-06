@@ -813,6 +813,27 @@ class DiscussChannel(models.Model):
                     "Could not contact the mail server, please check your outgoing email server configuration."
                 )
             raise UserError(error_msg) from mde
+        # Create pending guest members so the invitation is immediately visible in members list.
+        # sudo: mail.guest - searching guests with sudo to get access rights as normal users won't have access to.
+        guests = self.env["mail.guest"].sudo().search([("email", "in", list(eligible_emails))])
+        known_emails = set(guests.mapped("email"))
+        guests_to_create = [
+            {"email": email, "name": email}
+            for email in eligible_emails
+            if email not in known_emails
+        ]
+        if guests_to_create:
+            # sudo: mail.guest - creating guests with sudo to get access rights as normal users won't have access to.
+            guests |= self.env["mail.guest"].sudo().create(guests_to_create)
+        guests = self.env["mail.guest"].browse(guests.ids)
+        pending_members = self._add_members(
+            guests=guests,
+            create_member_params={"is_invitation_pending": True},
+            post_joined_message=False,
+        )
+        for pending_member in pending_members.filtered("is_invitation_pending"):
+            # sudo: discuss.channel.member - setting guests with sudo to get access rights as normal users won't have access to.
+            pending_member.sudo().invitation_pending_email = email_normalize(pending_member.guest_id.email)
 
     # ------------------------------------------------------------
     # RTC
@@ -1239,6 +1260,8 @@ class DiscussChannel(models.Model):
         self.ensure_one()
         guest = self.env["mail.guest"]
         if member := self.self_member_id:
+            if member.guest_id and member.is_invitation_pending:
+                member.write({"invitation_pending_email": False, "is_invitation_pending": False})
             return member.partner_id, member.guest_id
         if not self.env.user._is_public():
             self._add_members(users=self.env.user, post_joined_message=post_joined_message)

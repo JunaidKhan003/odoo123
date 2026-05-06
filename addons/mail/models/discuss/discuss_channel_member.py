@@ -49,6 +49,12 @@ class DiscussChannelMember(models.Model):
         "Customized Notifications",
         help="Use default from user settings if not specified. This setting will only be applied to channels.",
     )
+    is_invitation_pending = fields.Boolean(
+        help="Whether this member was invited by email and has not joined yet.",
+    )
+    invitation_pending_email = fields.Char(
+        help="Invited email shown while invitation is pending.",
+    )
     mute_until_dt = fields.Datetime("Mute notifications until", help="If set, the member will not receive notifications from the channel until this date.")
     is_pinned = fields.Boolean("Is pinned on the interface", compute="_compute_is_pinned", search="_search_is_pinned")
     unpin_dt = fields.Datetime("Unpin date", index=True, help="Contains the date and time when the channel was unpinned by the user.")
@@ -265,12 +271,17 @@ class DiscussChannelMember(models.Model):
 
     def _write_after_hook(self, vals):
         """Hook called after a write operation, including parent and children calls."""
+        if not {"invitation_pending_email", "is_invitation_pending"}.intersection(vals):
+            return
+        for member in self:
+            Store(bus_channel=member.channel_id).add(member, "_store_member_fields")
 
     def _sync_field_names(self, res):
         super()._sync_field_names(res)
         # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
         res["channel_id", None].attr("channel_role", sudo=True)
         res[None].extend(["custom_notifications", "is_favorite"])
+        res[None].extend(["invitation_pending_email", "is_invitation_pending"])
         res[None].extend(["is_pinned", "last_interest_dt", "message_unread_counter"])
         res[None].extend(["mute_until_dt", "new_message_separator"])
         # sudo: discuss.channel.rtc.session - each member can see who is inviting them
@@ -431,7 +442,7 @@ class DiscussChannelMember(models.Model):
     def _store_member_fields(self, res: Store.FieldList):
         # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
         res.attr("channel_role", sudo=True)
-        res.extend(["create_date", "last_seen_dt", "seen_message_id"])
+        res.extend(["create_date", "invitation_pending_email", "is_invitation_pending", "last_seen_dt", "seen_message_id"])
         self._store_persona_default_fields(res)
 
     # --------------------------------------------------------------------------

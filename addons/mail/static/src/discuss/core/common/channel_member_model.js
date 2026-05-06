@@ -23,6 +23,9 @@ export class ChannelMember extends Record {
     custom_notifications;
     /** @type {number} */
     id;
+    is_invitation_pending = false;
+    /** @type {string|false} */
+    invitation_pending_email;
     /** @type {boolean} */
     is_favorite;
     is_pinned = fields.Attr(undefined, {
@@ -169,6 +172,10 @@ export class ChannelMember extends Record {
             this.channel_role !== "owner" &&
             (this.store.self_user?.is_admin || this.selfChannelRole === "owner")
         );
+    }
+
+    get displayName() {
+        return (this.is_invitation_pending && this.invitation_pending_email) || this.name;
     }
 
     get name() {
