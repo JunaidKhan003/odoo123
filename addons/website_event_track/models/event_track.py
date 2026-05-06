@@ -541,7 +541,7 @@ class EventTrack(models.Model):
         #  OVERRIDE
         #  If no partner is set on track when sending a message, then we create one from suggested contact selected.
         #  If one or more have been created from chatter (Suggested Recipients) we search for the expected one and write the partner_id on track.
-        if msg_vals.get('partner_ids') and not self.partner_id:
+        if message.partner_ids and not self.partner_id:
             #  Contact(s) created from chatter set on track : we verify if at least one is the expected contact
             #  linked to the track. (created from contact_email if any, then partner_email if any)
             main_email = self.contact_email or self.partner_email
