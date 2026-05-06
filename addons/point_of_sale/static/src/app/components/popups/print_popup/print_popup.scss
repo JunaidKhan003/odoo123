@@ -1,12 +1,45 @@
-.print-popup .modal-header {
-    border: none;
-    padding-bottom: 8px !important;
-}
+.print-popup {
+    .modal-body {
+        padding-top: 0 !important;
+    }
 
-.print-popup-modal {
-    grid-template-columns: repeat(2, 1fr);
+    .modal-header {
+        border: none;
+        padding-bottom: 8px !important;
+    }
 
-    @include media-breakpoint-down(sm) {
-        grid-template-columns: 1fr;
+    .print-popup-modal {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: map-get($spacers, 2);
+
+        .print-button {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+
+            min-height: 115px;
+            gap: 0.5rem;
+            padding: 1rem;
+
+            i {
+                font-size: 1.6rem;
+            }
+        }
+
+        @include media-breakpoint-down(sm) {
+            grid-template-columns: 1fr;
+
+            .print-button {
+                min-height: 64px;
+                flex-direction: row;
+                justify-content: flex-start;
+
+                i {
+                    font-size: 1.1rem;
+                }
+            }
+        }
     }
 }

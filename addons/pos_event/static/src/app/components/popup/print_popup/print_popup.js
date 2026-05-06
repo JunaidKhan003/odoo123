@@ -15,14 +15,14 @@ patch(PrintPopup.prototype, {
         const list = super.printList;
         if (this.order.eventRegistrations.length > 0) {
             list.push({
-                label: "Print Full Page Ticket",
+                label: "Full Page Ticket",
                 method: () => this.doPrintEventFull.call(),
                 status: this.doPrintEventFull.status,
                 icon: "fa-ticket",
                 isPrimary: false,
             });
             list.push({
-                label: "Print Badge",
+                label: "Badge",
                 method: () => this.doPrintEventBadge.call(),
                 status: this.doPrintEventBadge.status,
                 icon: "fa-id-badge",
