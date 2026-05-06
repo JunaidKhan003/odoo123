@@ -244,7 +244,8 @@ export class BaseProductPageAction extends BuilderAction {
         const webpName = attachment.name.replace(extension, ".webp");
         const format = extension.substr(1).toLowerCase().replace(/^jpg$/, "jpeg");
         const mimetype = `image/${format}`;
-        let referenceId = undefined;
+        const valuesList = [];
+        let originalWebpId = false;
         for (const size of [originalSize, ...smallerSizes]) {
             const ratio = size / originalSize;
             const canvas = document.createElement("canvas");
@@ -264,37 +265,33 @@ export class BaseProductPageAction extends BuilderAction {
                 canvas.width,
                 canvas.height
             );
-            const [resizedId] = await this.services.orm.call("ir.attachment", "create_unique", [
-                [
-                    {
-                        name: webpName,
-                        description: size === originalSize ? "" : `resize: ${size}`,
-                        datas: canvas.toDataURL("image/webp").split(",")[1],
-                        res_id: referenceId,
-                        res_model: "ir.attachment",
-                        mimetype: "image/webp",
-                    },
-                ],
-            ]);
-            if (size === originalSize) {
-                attachment.original_id = attachment.id;
-                attachment.id = resizedId;
-                attachment.image_src = `/web/image/${resizedId}-autowebp/${attachment.name}`;
-                attachment.mimetype = "image/webp";
-            }
-            referenceId = referenceId || resizedId; // Keep track of original.
-            await this.services.orm.call("ir.attachment", "create_unique", [
-                [
-                    {
-                        name: attachment.name,
-                        description: `format: ${format}`,
-                        datas: canvas.toDataURL(mimetype).split(",")[1],
-                        res_id: resizedId,
-                        res_model: "ir.attachment",
-                        mimetype: mimetype,
-                    },
-                ],
-            ]);
+            const isOriginalSize = size === originalSize;
+            valuesList.push({
+                name: webpName,
+                description: isOriginalSize ? "" : `resize: ${size}`,
+                datas: canvas.toDataURL("image/webp").split(",")[1],
+                res_id: isOriginalSize ? false : "__first_created_id__",
+                res_model: "ir.attachment",
+                mimetype: "image/webp",
+            });
+            valuesList.push({
+                name: attachment.name,
+                description: `format: ${format}`,
+                datas: canvas.toDataURL(mimetype).split(",")[1],
+                res_id: "__last_created_id__",
+                res_model: "ir.attachment",
+                mimetype: mimetype,
+            });
+        }
+        const attachmentIds = await this.services.orm.call("ir.attachment", "create_unique_batch", [
+            valuesList,
+        ]);
+        originalWebpId = attachmentIds[0];
+        if (originalWebpId) {
+            attachment.original_id = attachment.id;
+            attachment.id = originalWebpId;
+            attachment.image_src = `/web/image/${originalWebpId}-autowebp/${attachment.name}`;
+            attachment.mimetype = "image/webp";
         }
     }
 }

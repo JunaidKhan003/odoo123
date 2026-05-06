@@ -75,7 +75,7 @@ export class X2ManyMediaViewer extends X2ManyField {
 
                 const originalSize = Math.max(image.width, image.height);
                 const smallerSizes = [1024, 512, 256, 128].filter((size) => size < originalSize);
-                let referenceId = undefined;
+                const valuesList = [];
 
                 for (const size of [originalSize, ...smallerSizes]) {
                     const ratio = size / originalSize;
@@ -97,36 +97,28 @@ export class X2ManyMediaViewer extends X2ManyField {
 
                     // WebP format
                     const webpData = canvas.toDataURL("image/webp").split(",")[1];
-                    const [resizedId] = await this.orm.call("ir.attachment", "create_unique", [
-                        [
-                            {
-                                name: attachment.name.replace(/\.[^/.]+$/, ".webp"),
-                                description: size === originalSize ? "" : `resize: ${size}`,
-                                datas: webpData,
-                                res_id: referenceId,
-                                res_model: "ir.attachment",
-                                mimetype: "image/webp",
-                            },
-                        ],
-                    ]);
-
-                    referenceId = referenceId || resizedId;
+                    const isOriginalSize = size === originalSize;
+                    valuesList.push({
+                        name: attachment.name.replace(/\.[^/.]+$/, ".webp"),
+                        description: isOriginalSize ? "" : `resize: ${size}`,
+                        datas: webpData,
+                        res_id: isOriginalSize ? false : "__first_created_id__",
+                        res_model: "ir.attachment",
+                        mimetype: "image/webp",
+                    });
 
                     // JPEG format for compatibility
                     const jpegData = canvas.toDataURL("image/jpeg").split(",")[1];
-                    await this.orm.call("ir.attachment", "create_unique", [
-                        [
-                            {
-                                name: attachment.name.replace(/\.[^/.]+$/, ".jpg"),
-                                description: `resize: ${size} - format: jpeg`,
-                                datas: jpegData,
-                                res_id: resizedId,
-                                res_model: "ir.attachment",
-                                mimetype: "image/jpeg",
-                            },
-                        ],
-                    ]);
+                    valuesList.push({
+                        name: attachment.name.replace(/\.[^/.]+$/, ".jpg"),
+                        description: `resize: ${size} - format: jpeg`,
+                        datas: jpegData,
+                        res_id: "__last_created_id__",
+                        res_model: "ir.attachment",
+                        mimetype: "image/jpeg",
+                    });
                 }
+                await this.orm.call("ir.attachment", "create_unique_batch", [valuesList]);
                 const canvas = document.createElement("canvas");
                 canvas.width = image.width;
                 canvas.height = image.height;

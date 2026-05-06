@@ -282,6 +282,33 @@ class TestIrAttachment(TransactionCaseWithUserDemo):
             )
             self.assertEqual(patch_file_read.call_count, 0)
 
+    def test_16_create_unique_batch(self):
+        """
+        Verify batch supports in-batch res_id references
+        """
+        IrAttachment = self.env['ir.attachment']
+        values_list = [
+            {
+                'name': 'file1',
+                'datas': self.blob1_b64,
+                'mimetype': 'image/webp',
+            },
+            {
+                'name': 'file2',
+                'datas': self.blob2_b64,
+                'mimetype': 'image/webp',
+                'res_model': 'ir.attachment',
+                'res_id': '__first_created_id__',
+            },
+        ]
+        ids = IrAttachment.create_unique_batch(values_list)
+        attachments = IrAttachment.browse(ids)
+        self.assertEqual(
+            attachments[1].res_id,
+            attachments[0].id,
+            "res_id should link to first created attachment"
+        )
+
 
 class TestPermissions(TransactionCaseWithUserDemo):
     def setUp(self):
