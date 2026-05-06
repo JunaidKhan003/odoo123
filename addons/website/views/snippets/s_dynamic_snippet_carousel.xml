@@ -13,6 +13,11 @@
     <path>website/static/src/snippets/s_dynamic_snippet_carousel/000.scss</path>
 </asset>
 
+<asset id="website.s_dynamic_snippet_carousel_001_scss" name="Dynamic snippet carousel 001 SCSS">
+    <bundle>web.assets_frontend</bundle>
+    <path>website/static/src/snippets/s_dynamic_snippet_carousel/001.scss</path>
+</asset>
+
 <asset id="website.s_dynamic_snippet_carousel_000_xml" name="Dynamic snippet carousel 000 XML">
     <bundle>web.assets_frontend</bundle>
     <path>website/static/src/snippets/s_dynamic_snippet_carousel/000.xml</path>

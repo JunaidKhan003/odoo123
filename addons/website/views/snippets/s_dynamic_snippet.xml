@@ -57,6 +57,11 @@
     <path>website/static/src/snippets/s_dynamic_snippet/000.scss</path>
 </asset>
 
+<asset id="website.s_dynamic_snippet_001_scss" name="Dynamic snippet 001 SCSS">
+    <bundle>web.assets_frontend</bundle>
+    <path>website/static/src/snippets/s_dynamic_snippet/001.scss</path>
+</asset>
+
 <asset id="website.s_dynamic_snippet_000_xml" name="Dynamic snippet 000 XML">
     <bundle>web.assets_frontend</bundle>
     <path>website/static/src/snippets/s_dynamic_snippet/000.xml</path>
