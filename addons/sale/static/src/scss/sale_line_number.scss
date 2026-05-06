@@ -1,0 +1,44 @@
+.o_field_widget[name="order_line"] {
+    table tbody {
+        counter-reset: sale_line_counter;
+    }
+    tr.o_data_row:not(.o_is_line_section):not(.o_is_line_note):not(.text-muted):not(.d-none) {
+        td[name="visual_line_no"] {
+            position: relative;
+            vertical-align: middle;
+
+            &::before {
+                counter-increment: sale_line_counter;
+                content: counter(sale_line_counter);
+            }
+
+            > * {
+                display: none !important;
+            }
+        }
+    }
+
+    :has(th[data-name="visual_line_no"]:not(.d-none)){
+        tr.o_data_row.o_is_line_section {
+            td.o_handle_cell + td {
+                position: relative;
+                padding-left: 20px !important;
+
+                &::before {
+                    counter-increment: sale_line_counter;
+                    content: counter(sale_line_counter);
+
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    bottom: 0;
+                    width: 20px;
+
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+            }
+        }
+    }
+}
