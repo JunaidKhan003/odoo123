@@ -971,6 +971,18 @@ class BaseCase(case.TestCase):
         ))
         self.fail(self._formatMessage(None, standardMsg + '\n' + diffMsg))
 
+    def assertIsRecordset(self, value, model):
+        self.assertIsInstance(value, odoo.models.BaseModel)
+        self.assertEqual(value._name, model)
+
+    def assertIsRecord(self, value, model):
+        self.assertIsRecordset(value, model)
+        self.assertTrue(len(value) <= 1)
+
+    def assertRecordsetIsNull(self, value, model):
+        self.assertIsRecordset(value, model)
+        self.assertFalse(value)
+
     # turns out this thing may not be quite as useful as we thought...
     def assertItemsEqual(self, a, b, msg=None):
         self.assertCountEqual(a, b, msg=None)
