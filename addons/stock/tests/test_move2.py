@@ -2598,6 +2598,93 @@ class TestSinglePicking(TestStockCommon):
             { 'location_id': new_location.id, 'location_dest_id': new_destination.id }
         ])
 
+    def test_onchange_lot_ids_for_lot_tracked_product(self):
+        """
+        Check that updating the lot_ids field of the moves accurately adapts
+        the quantity and updates the existing move lines following these rules:
+        1. Removing a lot should reduce quantity as the related smls will be unlinked.
+        2. New lots should in priority be assigned one at a time in order to existing move lines.
+        3. New lots that can not be assigned to an existing sml should be added with a quantity of 1.
+        """
+        product = self.product
+        product.write({
+            'is_storable': True,
+            'tracking': 'lot',
+        })
+        sublocations = self.env['stock.location'].create([
+            {'name': f'Super location{i + 1}', 'location_id': self.stock_location.id} for i in range(2)
+        ])
+        lots = self.env['stock.lot'].create([
+            {'name': f'Superlot {i + 1}', 'product_id': product.id} for i in range(10)
+        ])
+        self.env['stock.quant']._update_available_quantity(self.product, sublocations[0], 1.0, lot_id=lots[0])
+        self.env['stock.quant']._update_available_quantity(self.product, sublocations[1], 2.0, lot_id=lots[0])
+        self.env['stock.quant']._update_available_quantity(self.product, sublocations[1], 3.0, lot_id=lots[1])
+        self.env['stock.quant']._update_available_quantity(self.product, sublocations[0], 1.0, lot_id=False)
+        self.env['stock.quant']._update_available_quantity(self.product, sublocations[1], 1.0, lot_id=False)
+        delivery = self.env['stock.picking'].create({
+            'name': 'Lovely Delivery',
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'picking_type_id': self.picking_type_out.id,
+            'move_ids': [
+                Command.create({
+                    'product_id': self.product.id,
+                    'product_uom_qty': 10,
+                    'location_id': self.stock_location.id,
+                    'location_dest_id': self.customer_location.id,
+                }),
+            ]
+        })
+        self.picking_type_out.reservation_method = 'at_confirm'
+        delivery.action_confirm()
+        with Form(delivery) as delivery_form:
+            with delivery_form.move_ids.edit(0) as move_form:
+                move_form.quantity = 10.0
+        self.assertEqual(delivery.move_ids.quantity, 10)
+        self.assertRecordValues(delivery.move_line_ids, [
+            {'quantity': 1.0, 'lot_id': lots[0].id, 'location_id': sublocations[0].id},
+            {'quantity': 2.0, 'lot_id': lots[0].id, 'location_id': sublocations[1].id},
+            {'quantity': 3.0, 'lot_id': lots[1].id, 'location_id': sublocations[1].id},
+            {'quantity': 1.0, 'lot_id': False, 'location_id': sublocations[0].id},
+            {'quantity': 1.0, 'lot_id': False, 'location_id': sublocations[1].id},
+            {'quantity': 2.0, 'lot_id': False, 'location_id': self.stock_location.id},
+        ])
+
+        # Check that adding a new lot will assign the next available line
+        with Form(delivery) as delivery_form:
+            with delivery_form.move_ids.edit(0) as move_form:
+                # Remove lot1
+                move_form.lot_ids = lots[1:3]
+                self.assertEqual(move_form.quantity, 7)
+                # Remove lot2
+                move_form.lot_ids = lots[2]
+                self.assertEqual(move_form.quantity, 4)
+                # Add back lot2
+                move_form.lot_ids = lots[1:3]
+                self.assertEqual(move_form.quantity, 7)
+                # Add lot4 and lot5
+                move_form.lot_ids = lots[1:5]
+                self.assertEqual(move_form.quantity, 7)
+                # Add lot6
+                move_form.lot_ids = lots[1:6]
+                self.assertEqual(move_form.quantity, 8)
+                # Add lot7, lot8, lot9 and lot10
+                move_form.lot_ids = lots[1:]
+                self.assertEqual(move_form.quantity, 12)
+        self.assertEqual(delivery.move_ids.quantity, 12)
+        self.assertRecordValues(delivery.move_line_ids, [
+            {'quantity': 3.0, 'lot_id': lots[1].id, 'location_id': sublocations[1].id},
+            {'quantity': 1.0, 'lot_id': lots[2].id, 'location_id': sublocations[0].id},
+            {'quantity': 1.0, 'lot_id': lots[3].id, 'location_id': sublocations[1].id},
+            {'quantity': 2.0, 'lot_id': lots[4].id, 'location_id': self.stock_location.id},
+            {'quantity': 1.0, 'lot_id': lots[5].id, 'location_id': self.stock_location.id},
+            {'quantity': 1.0, 'lot_id': lots[6].id, 'location_id': self.stock_location.id},
+            {'quantity': 1.0, 'lot_id': lots[7].id, 'location_id': self.stock_location.id},
+            {'quantity': 1.0, 'lot_id': lots[8].id, 'location_id': self.stock_location.id},
+            {'quantity': 1.0, 'lot_id': lots[9].id, 'location_id': self.stock_location.id},
+        ])
+
     def test_validate_picking_twice(self):
         """
         Check that validating an already validated picking bypasses the call.
