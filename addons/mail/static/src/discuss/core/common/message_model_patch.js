@@ -55,6 +55,17 @@ const messagePatch = {
             (m) => m.hasSeen(this) && m.persona.notEq(this.author)
         );
     },
+    canReplyTo(thread) {
+        if (
+            this.thread?.model === "discuss.channel" ||
+            // You can always reply to a message from the inbox if you can post
+            // on the thread. Unless it's a user_notification
+            thread?.model === "mail.box"
+        ) {
+            return this.message_type !== "user_notification";
+        }
+        return super.canReplyTo(...arguments);
+    },
     /**
      * @override
      */
