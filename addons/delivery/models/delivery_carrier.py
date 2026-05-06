@@ -294,6 +294,8 @@ class DeliveryCarrier(models.Model):
             products = source.order_line.product_id
         elif source._name == "stock.picking":
             products = source.move_ids.with_prefetch().mapped("product_id")
+        elif source._name == "delivery.note.wizard":
+            products = source.note_line_ids.mapped("product_id")
         else:
             raise UserError(_("Invalid source document type"))
         return not self.must_have_tag_ids or any(
@@ -306,6 +308,8 @@ class DeliveryCarrier(models.Model):
             products = source.order_line.product_id
         elif source._name == "stock.picking":
             products = source.move_ids.with_prefetch().mapped("product_id")
+        elif source._name == "delivery.note.wizard":
+            products = source.note_line_ids.mapped("product_id")
         else:
             raise UserError(_("Invalid source document type"))
         return not any(tag in products.all_product_tag_ids for tag in self.excluded_tag_ids)
@@ -320,6 +324,10 @@ class DeliveryCarrier(models.Model):
             total_weight = sum(
                 move.product_id.weight * move.product_uom_qty for move in source.move_ids
             )
+        elif source._name == "delivery.note.wizard":
+            total_weight = sum(
+                line.product_id.weight * line.product_uom_qty for line in source.note_line_ids
+            )
         else:
             raise UserError(_("Invalid source document type"))
         return not self.max_weight or total_weight <= self.max_weight
@@ -333,6 +341,10 @@ class DeliveryCarrier(models.Model):
         elif source._name == "stock.picking":
             total_volume = sum(
                 move.product_id.volume * move.product_uom_qty for move in source.move_ids
+            )
+        elif source._name == "delivery.note.wizard":
+            total_volume = sum(
+                line.product_id.volume * line.product_uom_qty for line in source.note_line_ids
             )
         else:
             raise UserError(_("Invalid source document type"))
