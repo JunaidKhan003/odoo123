@@ -87,6 +87,7 @@ export class ImageSelector extends FileSelector {
         this.fileMimetypes = IMAGE_MIMETYPES.join(",");
         this.isImageField =
             !!this.props.media?.closest("[data-oe-type=image]") || !!this.props.addFieldImage;
+        this.isHandlingClick = false;
     }
 
     get canLoadMore() {
@@ -344,6 +345,10 @@ export class ImageSelector extends FileSelector {
     }
 
     async onClickAttachment(attachment) {
+        if (this.isHandlingClick) {
+            return;
+        }
+        this.isHandlingClick = true;
         if (attachment.unselectable) {
             this.notificationService.add(
                 _t(
@@ -359,6 +364,8 @@ export class ImageSelector extends FileSelector {
         this.selectAttachment(attachment);
         if (!this.props.multiSelect) {
             await this.props.save();
+        } else {
+            this.isHandlingClick = false;
         }
     }
 
