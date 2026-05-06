@@ -51,6 +51,7 @@ export function _makeUser(session) {
         partner_write_date: writeDate,
         user_companies: userCompanies,
         groups = {},
+        bundle_params: bundleParams,
     } = session;
     const settings = user_settings || {};
 
@@ -180,6 +181,9 @@ export function _makeUser(session) {
         },
         get lang() {
             return lang;
+        },
+        get bundleParams() {
+            return bundleParams;
         },
         get tz() {
             return this.context.tz;

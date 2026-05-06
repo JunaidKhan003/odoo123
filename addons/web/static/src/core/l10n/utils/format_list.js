@@ -89,7 +89,7 @@ const LIST_STYLES = {
  * @returns {string} formatted list.
  */
 export function formatList(values, { localeCode, style } = {}) {
-    const locale = localeCode || user.lang || "en-US";
+    const locale = localeCode || user.bundleParams.lang || "en-US";
     const formatter = new Intl.ListFormat(locale, LIST_STYLES[style || "standard"]);
     return formatter.format(Array.from(values, String));
 }
