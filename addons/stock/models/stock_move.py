@@ -2327,7 +2327,12 @@ Please change the quantity done or the rounding precision of your unit of measur
 
         # First reserve on quants
         if float_compare(_move_qty(qty), 0, precision_rounding=self.product_uom.rounding) > 0:
-            quants = self.env['stock.quant']._get_reserve_quantity(self.product_id, self.location_id, total_qty)
+            if total_qty > len(self.lot_ids):
+                quants = self.env['stock.quant']._get_reserve_quantity(self.product_id, self.location_id, total_qty)
+            else:
+                quants = []
+                for lot_id in self.lot_ids:
+                    quants.extend(self.env['stock.quant']._get_reserve_quantity(self.product_id, self.location_id, total_qty, lot_id = lot_id))
             for quant, avail_qty in quants:
                 if quant.id in consumed_quant:
                     continue
