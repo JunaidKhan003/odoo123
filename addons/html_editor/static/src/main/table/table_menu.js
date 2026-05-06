@@ -1,7 +1,29 @@
 import { useExternalListener, useRef } from "@web/owl2/utils";
 import { closestElement } from "@html_editor/utils/dom_traversal";
+<<<<<<< 43055ac4de5a0ce908a10b3de556b3acbed7c498
 import { Component, onMounted, onWillUnmount, useEffect } from "@odoo/owl";
 import { getRowIndex, getSelectedCellsMergeInfo } from "@html_editor/utils/table";
+||||||| 19fca5231d1d40c2e5817a092b8756a271b276e3
+import {
+    Component,
+    onMounted,
+    onWillUpdateProps,
+    onWillUnmount,
+    useExternalListener,
+    useRef,
+} from "@odoo/owl";
+import { getColumnIndex, getRowIndex } from "@html_editor/utils/table";
+=======
+import {
+    Component,
+    onMounted,
+    onWillUnmount,
+    useEffect,
+    useExternalListener,
+    useRef,
+} from "@odoo/owl";
+import { getColumnIndex, getRowIndex } from "@html_editor/utils/table";
+>>>>>>> 4954b3de4cb0ad18d98860bbaa4c9f011b02788e
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
@@ -41,7 +63,21 @@ export class TableMenu extends Component {
     static components = { Dropdown, DropdownItem };
 
     setup() {
+<<<<<<< 43055ac4de5a0ce908a10b3de556b3acbed7c498
         this.editableDocument = this.props.editable.ownerDocument;
+||||||| 19fca5231d1d40c2e5817a092b8756a271b276e3
+        if (this.props.type === "column") {
+            this.isFirst = this.props.target.cellIndex === 0;
+            this.isLast = !this.props.target.nextElementSibling;
+        } else {
+            const tr = this.props.target.parentElement;
+            this.isFirst = !tr.previousElementSibling;
+            this.isLast = !tr.nextElementSibling;
+            this.isTableHeader = [...tr.children][0].nodeName === "TH";
+        }
+        this.items = this.props.type === "column" ? this.colItems() : this.rowItems();
+=======
+>>>>>>> 4954b3de4cb0ad18d98860bbaa4c9f011b02788e
         this.menuRef = useRef("menuRef");
         const onPointerDown = (ev) => this.onPointerDown(ev);
         onMounted(() => {
@@ -56,6 +92,7 @@ export class TableMenu extends Component {
             // Listen outside the iframe.
             useExternalListener(document, "pointerup", this.onPointerUp);
         }
+<<<<<<< 43055ac4de5a0ce908a10b3de556b3acbed7c498
         useEffect(
             () => {
                 const { type, target } = this.props;
@@ -74,14 +111,42 @@ export class TableMenu extends Component {
             },
             () => [this.props.target]
         );
+||||||| 19fca5231d1d40c2e5817a092b8756a271b276e3
+        onWillUpdateProps((newProps) => {
+            this.updatePosition(newProps);
+        });
+=======
+        useEffect(
+            () => {
+                if (this.props.type === "column") {
+                    this.isFirst = this.props.target.cellIndex === 0;
+                    this.isLast = !this.props.target.nextElementSibling;
+                } else {
+                    const tr = this.props.target.parentElement;
+                    this.isFirst = !tr.previousElementSibling;
+                    this.isLast = !tr.nextElementSibling;
+                    this.isTableHeader = [...tr.children][0].nodeName === "TH";
+                }
+                this.items = this.props.type === "column" ? this.colItems() : this.rowItems();
+                this.updatePosition();
+            },
+            () => [this.props.target]
+        );
+>>>>>>> 4954b3de4cb0ad18d98860bbaa4c9f011b02788e
         if (this.props.document.defaultView.frameElement) {
             useExternalListener(this.props.document, "scroll", () => {
+<<<<<<< 43055ac4de5a0ce908a10b3de556b3acbed7c498
                 this.updatePosition();
             });
             useExternalListener(this.props.document, "pointerdown", (ev) => {
                 if (!this.overlayEl.contains(ev.target)) {
                     this.props.close();
                 }
+||||||| 19fca5231d1d40c2e5817a092b8756a271b276e3
+                this.updatePosition(this.props);
+=======
+                this.updatePosition();
+>>>>>>> 4954b3de4cb0ad18d98860bbaa4c9f011b02788e
             });
         }
     }
@@ -111,6 +176,7 @@ export class TableMenu extends Component {
         return false;
     }
 
+<<<<<<< 43055ac4de5a0ce908a10b3de556b3acbed7c498
     get hasContent() {
         const baseContainerSelector = getBaseContainerSelector();
         const cell = this.props.target;
@@ -131,6 +197,12 @@ export class TableMenu extends Component {
 
     updatePosition() {
         const { target, type, direction } = this.props;
+||||||| 19fca5231d1d40c2e5817a092b8756a271b276e3
+    updatePosition({ target, type, direction }) {
+=======
+    updatePosition() {
+        const { target, type, direction } = this.props;
+>>>>>>> 4954b3de4cb0ad18d98860bbaa4c9f011b02788e
         if (!this.overlayEl || !target) {
             return;
         }
