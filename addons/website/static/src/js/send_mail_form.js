@@ -46,6 +46,7 @@ registry.category("website.form_editor_actions").add("send_mail", {
             string: _t("Your Question"),
         },
     ],
+    // fields needs to be split into a separate file as they are used in the builder not the iframe
     fields: [
         {
             name: "email_to",

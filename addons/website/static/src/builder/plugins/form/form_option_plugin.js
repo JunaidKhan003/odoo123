@@ -231,6 +231,8 @@ export class FormOptionPlugin extends Plugin {
         return this.modelsCache.preload();
     }
     async _fetchModels() {
+        // This doesn't need the website language
+        // return await this.services.orm.call("ir.model", "get_compatible_form_models", [], this.services.website.currentWebsiteContext);
         return await this.services.orm.call("ir.model", "get_compatible_form_models");
     }
     async fetchFieldRecords(field, formEl) {
@@ -284,7 +286,8 @@ export class FormOptionPlugin extends Plugin {
             field.records = await this.services.orm.searchRead(
                 field.relation,
                 field.domain || [],
-                fieldNames
+                fieldNames,
+                this.services.website.currentWebsiteContext,
             );
             if (field.fieldName) {
                 field.records.forEach((r) => (r["display_name"] = r[field.fieldName]));
@@ -292,11 +295,41 @@ export class FormOptionPlugin extends Plugin {
         }
         return field.records;
     }
+    stringifyTranslations(obj) {
+        // This method is probably not necessary - when getting formInfo from the iframe, we get TranslatedString
+        // look for some way to retrieve the object with regular strings
+        // instead of TranslatedString objects. There must be some util
+        if (Array.isArray(obj)) {
+            return obj.map(item => this.stringifyTranslations(item));
+        }
+
+        if (obj !== null && typeof obj === 'object') {
+            if (obj.toString && typeof obj.toString === 'function' && obj.constructor.name !== 'Object') {
+                return obj.toString();
+            }
+
+            const newObj = {};
+            for (const [key, value] of Object.entries(obj)) {
+                newObj[key] = this.stringifyTranslations(value);
+            }
+            return newObj;
+        }
+
+        return obj;
+    }
     async prepareFormModel(el, activeForm) {
         const formEl = el.closest("form");
         const formKey = activeForm?.website_form_key;
-        const formInfo = registry.category("website.form_editor_actions").get(formKey, null);
+        // const formInfoOld = registry.category("website.form_editor_actions").get(formKey, null);
+        // const iFrameEl = document.querySelector(".o_website_preview .o_iframe_container").querySelector(
+        //                      'iframe:not([src="/website/iframefallback"])'
+        //                  );
+        // const iFrameRegistry = iFrameEl.contentWindow.odoo.loader.require("@web/core/registry").registry;
+        // let formInfo = iFrameRegistry.category("website.form_editor_actions").get(formKey, null);
+        let formInfo = this.services.website.currentWebsiteRegistry.category("website.form_editor_actions").get(formKey, null);
         if (formInfo) {
+            // console.log('prepareFormModel found formInfo', formInfo, formInfoOld);
+            formInfo = this.stringifyTranslations(formInfo);
             const formatInfo = getDefaultFormat(el);
             await Promise.all(
                 formInfo.formFields.map((field) => {
