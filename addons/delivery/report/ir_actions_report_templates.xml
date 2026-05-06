@@ -63,22 +63,22 @@
                             <strong>Shipping Date</strong>
                             <div t-field="o.shipping_date" t-options='{"widget": "date"}' class="m-0"/>
                         </div>
-                        <div t-if="o.carrier_id" class="col col-3 mw-100 mb-2">
-                            <strong>Carrier</strong>
-                            <div t-field="o.carrier_id" class="m-0"/>
+                        <div t-if="o.dm_id" class="col col-3 mw-100 mb-2">
+                            <strong>Delivery method</strong>
+                            <div t-field="o.dm_id" class="m-0"/>
                         </div>
-                        <div t-if="o.carrier_tracking_ref" class="col col-3 mw-100 mb-2" style="max-width:30%;">
+                        <div t-if="o.tracking_ref" class="col col-3 mw-100 mb-2" style="max-width:30%;">
                             <strong>Tracking Number</strong>
-                            <div t-field="o.carrier_tracking_ref" class="m-0"/>
+                            <div t-field="o.tracking_ref" class="m-0"/>
                         </div>
                     </div>
                     <div class="oe_structure"></div>
                     <t t-set="format_number" t-value="lambda x: int(x) if x == int(x) else x"/>
-                    <table class="table table-sm table-borderless" name="stock_move_line_table">
+                    <table class="table table-sm table-borderless">
                         <thead>
                             <tr>
-                                <th name="th_sml_product">Product</th>
-                                <th name="th_sml_quantity" class="text-end">Delivered</th>
+                                <th>Product</th>
+                                <th class="text-end">Shipped</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -109,14 +109,14 @@
                     <div t-if="not undelivered_lines" class="oe_structure"></div>
                     <div t-else="">
                         <p class="mt-5">
-                            <span>Remaining quantities not yet delivered:</span>
+                            <span>Remaining quantities to ship:</span>
                         </p>
                         <table class="table table-sm table-borderless" name="delivery_backorder_table">
                             <thead>
                                 <tr>
-                                    <th name="th_sb_product"><strong>Product</strong></th>
+                                    <th><strong>Product</strong></th>
                                     <th/>
-                                    <th name="th_sb_quantity" class="text-end"><strong>Quantity</strong></th>
+                                    <th class="text-end"><strong>Quantity</strong></th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -6,7 +6,7 @@
         <field name="model">delivery.note.wizard.line</field>
         <field name="arch" type="xml">
             <list string="Delivery Note Line" create="false" delete="false" editable="bottom">
-                <field name="sale_order_line_id" column_invisible="1"/>
+                <field name="sol_id" column_invisible="1"/>
                 <field
                     name="product_image"
                     widget="image"
@@ -17,9 +17,9 @@
                     width="30"
                     nolabel="1"
                 />
-                <field name="product_id" readonly="True" nolabel="1"/>
+                <field name="product_id" nolabel="1"/>
                 <field name="product_uom_qty" nolabel="1"/>
-                <field name="product_uom_id" readonly="True" nolabel="1"/>
+                <field name="product_uom_id" nolabel="1"/>
             </list>
         </field>
     </record>

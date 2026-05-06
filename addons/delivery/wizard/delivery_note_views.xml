@@ -9,12 +9,9 @@
                 <sheet>
                     <field name="note_line_ids"/>
                     <group>
-                        <group name="tracking_details">
-                            <field
-                                name="carrier_id"
-                                options="{'no_open': True, 'no_create': True}"
-                            />
-                            <field name="carrier_tracking_ref"/>
+                        <group>
+                            <field name="dm_id" options="{'no_open': True, 'no_create': True}"/>
+                            <field name="tracking_ref"/>
                         </group>
                     </group>
                 </sheet>
@@ -25,12 +22,7 @@
                         type="object"
                         class="btn-primary"
                     />
-                    <button
-                        string="Discard"
-                        name="action_cancel"
-                        type="object"
-                        class="btn-secondary"
-                    />
+                    <button special="cancel" data-hotkey="x" class="btn btn-secondary"/>
                 </footer>
             </form>
         </field>

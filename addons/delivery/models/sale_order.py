@@ -119,15 +119,11 @@ class SaleOrder(models.Model):
         if not self.show_deliver_button:
             return None
         context = {
-            "default_carrier_id": self.carrier_id.id,
-            "default_sale_order_id": self.id,
+            "default_dm_id": self.carrier_id.id,
+            "default_so_id": self.id,
             "default_note_line_ids": [
-                Command.create({
-                    "sale_order_line_id": line.id,
-                })
-                for line in self.order_line.filtered(
-                    lambda line: line.product_id.type == "consu"
-                )
+                Command.create({"sol_id": line.id})
+                for line in self.order_line.filtered(lambda line: line.product_id.type == "consu")
             ],
         }
         return {
@@ -198,7 +194,7 @@ class SaleOrder(models.Model):
         return weight
 
     def _update_order_line_info(self, *args, **kwargs):
-        """ Override of `sale` to recompute the delivery prices.
+        """Override of `sale` to recompute the delivery prices.
 
         :param object product_id: Recordset of `product.product`.
         :return: The unit price of the product, based on the pricelist of the sale order and
