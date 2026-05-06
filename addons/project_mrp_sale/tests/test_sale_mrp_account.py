@@ -15,3 +15,6 @@ class TestSaleMrpAccount(TestMultistepManufacturing):
         self.assertFalse(self.sale_order.mrp_production_ids.project_id)
         self.sale_order.action_confirm()
         self.assertEqual(self.sale_order.mrp_production_ids.project_id, project)
+        mo = self.sale_order.mrp_production_ids
+        mo.write({'bom_id': mo.bom_id.id})  # test function _compute_project_id of mrp.production
+        self.assertEqual(self.sale_order.mrp_production_ids.project_id, project)
