@@ -302,25 +302,44 @@ class MailActivity(models.Model):
                 self.env[model].browse(res_ids).message_subscribe(partner_ids=pids)
 
         # send notifications about activity creation
-        todo_activities = activities.filtered(lambda act: act.active and act.date_deadline <= fields.Date.today() and act.user_id)
-        if todo_activities:
-            for user, user_activities in todo_activities.grouped('user_id').items():
-                user._bus_send("mail.activity/updated", {"activity_created": True, "count_diff": len(user_activities)})
+        for user, count_diff in activities._get_activity_count_diff_by_user().items():
+            user._bus_send("mail.activity/updated", {"activity_created": True, "count_diff": count_diff})
         return activities
 
+    def _get_activity_count_diff_by_user(self):
+        activities = self.filtered(lambda act: act.active and act.date_deadline <= fields.Date.today() and act.user_id)
+        if not activities:
+            return {}
+
+        result = {}
+        grouped_by_record = activities.grouped(lambda a: (a.res_model_id, a.res_id, a.user_id))
+        user_ids, model_ids, res_ids = ([] for _ in range(3))
+        for (res_model_id, res_id, user_id), act in grouped_by_record.items():
+            if not res_model_id:
+                result[user_id] = result.get(user_id, 0) + len(act)
+            else:
+                user_ids.append(user_id.id)
+                model_ids.append(res_model_id.id)
+                res_ids.append(res_id)
+        if user_ids:
+            domain = [('id', 'not in', activities.ids),
+                ('date_deadline', '<=', fields.Date.today()),
+                ('user_id', 'in', user_ids),
+                ('res_model_id', 'in', model_ids),
+                ('res_id', 'in', res_ids)]
+            read = activities.env['mail.activity']._read_group(domain=domain, groupby=['res_model_id', 'res_id', 'user_id'])
+            already_existing = set()
+            for model, res_id, user in read:
+                already_existing.add((model, res_id, user))
+            for (res_model_id, res_id, user_id), act in grouped_by_record.items():
+                if res_model_id and (res_model_id, res_id, user_id) not in already_existing:
+                    result[user_id] = result.get(user_id, 0) + 1
+        return result
+
     def write(self, vals):
-        today = fields.Date.today()
-
-        def get_user_todo_activity_count(activities):
-            return {
-                user: len(user_activities.filtered(lambda a: a.active and a.date_deadline <= today))
-                for user, user_activities in activities.grouped('user_id').items()
-                if user
-            }
-
         original_user_todo_activity_count = None
         if 'date_deadline' in vals or 'active' in vals or 'user_id' in vals:
-            original_user_todo_activity_count = get_user_todo_activity_count(self)
+            original_user_todo_activity_count = self._get_activity_count_diff_by_user()
 
         new_user_activities = self.env['mail.activity']
         if vals.get('user_id'):
@@ -342,7 +361,7 @@ class MailActivity(models.Model):
 
         # update activity counter
         if original_user_todo_activity_count is not None:
-            new_user_todo_activity_count = get_user_todo_activity_count(self)
+            new_user_todo_activity_count = self._get_activity_count_diff_by_user()
             for user in new_user_todo_activity_count.keys() | original_user_todo_activity_count.keys():
                 count_diff = new_user_todo_activity_count.get(user, 0) - original_user_todo_activity_count.get(user, 0)
                 if count_diff > 0:
@@ -353,10 +372,8 @@ class MailActivity(models.Model):
         return res
 
     def unlink(self):
-        todo_activities = self.filtered(lambda act: act.active and act.date_deadline <= fields.Date.today() and act.user_id)
-        if todo_activities:
-            for user, user_activities in todo_activities.grouped('user_id').items():
-                user._bus_send("mail.activity/updated", {"activity_deleted": True, "count_diff": -len(user_activities)})
+        for user, count_diff in self._get_activity_count_diff_by_user().items():
+            user._bus_send("mail.activity/updated", {"activity_deleted": True, "count_diff": -count_diff})
         return super().unlink()
 
     @api.model
