@@ -108,22 +108,19 @@ export class SnippetViewer extends Component {
         this.props.snippetModel.deleteCustomSnippet(snippet);
     }
 
-    getSnippetColumns() {
-        const snippets = this.getSelectedSnippets();
+    getNbColumns() {
+        return this.props.state.isMobilePreviewMode ? 3 : 2;
+    }
 
-        const columns = [[], []];
-        for (const index in snippets) {
-            if (index % 2 === 0) {
-                columns[0].push(snippets[index]);
-            } else {
-                columns[1].push(snippets[index]);
-            }
+    getSnippetPreviews() {
+        const snippets = this.getSelectedSnippets();
+        const nbColumns = this.getNbColumns();
+        const columns = Array.from({ length: nbColumns }, () => []);
+
+        for (const [index, snippet] of snippets.entries()) {
+            columns[index % nbColumns].push(snippet);
         }
-        let numResults = 0;
-        for (const column of columns) {
-            numResults += column.length;
-        }
-        this.props.hasSearchResults(numResults > 0);
+        this.props.hasSearchResults(snippets.length > 0);
         return columns;
     }
 
