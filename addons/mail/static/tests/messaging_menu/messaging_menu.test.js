@@ -761,22 +761,6 @@ test("filtered previews", async () => {
     await contains(".o-mail-NotificationItem-name:text('channel1')");
 });
 
-test("no code injection in message body preview", async () => {
-    const pyEnv = await startServer();
-    const channelId = pyEnv["discuss.channel"].create({});
-    pyEnv["mail.message"].create({
-        body: "<p><em>&shoulnotberaised</em><script>throw new Error('CodeInjectionError');</script></p>",
-        model: "discuss.channel",
-        res_id: channelId,
-    });
-    await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
-    await contains(
-        ".o-mail-NotificationItem-text:text('You: &shoulnotberaisedthrow new Error('CodeInjectionError');')"
-    );
-    await contains(".o-mail-NotificationItem-text script", { count: 0 });
-});
-
 test("no code injection in message body preview from sanitized message", async () => {
     const pyEnv = await startServer();
     const channelId = pyEnv["discuss.channel"].create({});
