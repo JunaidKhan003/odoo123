@@ -2,6 +2,7 @@ from markupsafe import Markup
 
 from odoo import _, api, models
 from odoo.addons.base.models.res_bank import sanitize_account_number
+from odoo.addons.account.models.ir_attachment import SUPPORTED_FILE_TYPES
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare, float_is_zero, float_repr, format_list, html2plaintext
 from odoo.tools.float_utils import float_round
@@ -136,18 +137,6 @@ COCONTRACTANT_DEFAULT_NOTE = _lt('Reverse charge: In the absence of a written ob
                               'the customer is deemed to acknowledge that they are a taxable person required to file periodic returns. '
                               'If this condition is not met, the customer will be liable for the payment of the tax, interest, '
                               'and penalties due in relation to this condition.')
-
-# -------------------------------------------------------------------------
-# SUPPORTED FILE TYPES FOR IMPORT
-# -------------------------------------------------------------------------
-SUPPORTED_FILE_TYPES = {
-    'application/pdf': '.pdf',
-    'application/vnd.oasis.opendocument.spreadsheet': '.ods',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
-    'image/jpeg': '.jpeg',
-    'image/png': '.png',
-    'text/csv': '.csv',
-}
 
 
 class FloatFmt(float):
@@ -472,10 +461,6 @@ class AccountEdiCommon(models.AbstractModel):
                 'res_model': invoice._name,
                 'res_id': invoice.id,
             })
-
-        attachments = self._import_attachments(invoice, tree)
-        if attachments:
-            invoice.with_context(no_new_invoice=True).message_post(attachment_ids=attachments.ids)
 
         return True
 
