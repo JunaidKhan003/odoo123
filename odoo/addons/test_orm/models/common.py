@@ -106,9 +106,9 @@ class TestOrmPartner(models.Model):
 
     name = fields.Char(required=True)
     email = fields.Char()
+    active = fields.Boolean(default=True)
     website = fields.Char()
     vat = fields.Char(compute='_compute_vat')
-    active = fields.Boolean(default=True)
     category_id = fields.Many2many('test_orm.partner.category', column1='partner_id', column2='category_id', default=_default_category)
     user_ids = fields.One2many('test_orm.users', 'partner_id', string="user_ids")
     parent_id = fields.Many2one('test_orm.partner')

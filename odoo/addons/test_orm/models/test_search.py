@@ -54,7 +54,7 @@ class TestOrmSearchOrderPartner(models.Model):
     _description = 'Test ORM Search Order Partner'
     _inherit = ['test_orm.partner']
 
-    user_id = fields.Many2one('test_orm.search.order.users', string="user_id")
+    user_id = fields.Many2one('test_orm.search.order.users')
 
 
 class TestOrmSearchOrderUsers(models.Model):

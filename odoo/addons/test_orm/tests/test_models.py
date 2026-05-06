@@ -5,7 +5,7 @@ from odoo.exceptions import AccessError, LockError
 from odoo.tests.common import TransactionCase, tagged
 from odoo.tools import SQL, lazy, mute_logger, unique
 
-from .common import _load_partners_set
+from .common import TestOrmPartnerCommon
 
 
 @tagged('at_install', '-post_install')  # LEGACY at_install
@@ -257,12 +257,11 @@ class TestORM(TransactionCase):
 
 
 @tagged('at_install', '-post_install')
-class TestRecordset(TransactionCase):
+class TestRecordset(TestOrmPartnerCommon, TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-
-        _load_partners_set(cls)
+        cls._load_partners_set()
 
     @mute_logger('odoo.models')
     def test_recordset_immutability(self):
@@ -281,7 +280,7 @@ class TestRecordset(TransactionCase):
         self.assertFalse(partners)
 
     @mute_logger('odoo.models')
-    def test_relation_fields(self):
+    def test_relational_fields(self):
         partner = self.partners[0]
 
         self.assertIsRecord(partner, 'test_orm.partner')
@@ -300,18 +299,18 @@ class TestRecordset(TransactionCase):
         self.assertIsRecordset(partner.category_id, partner_fields['category_id'].comodel_name)
 
     @mute_logger('odoo.models')
-    def test_null_instances(self):
+    def test_empty_recordsets(self):
         partner = self.partners.filtered_domain([('parent_id', '=', False)])[0]
         self.assertEqual(len(partner), 1)
         self.assertIsRecord(partner, 'test_orm.partner')
 
         self.assertFalse(partner.parent_id)
         self.assertFalse(partner.parent_id.id)
-        self.assertRecordsetIsNull(partner.parent_id, 'test_orm.partner')
+        self.assertIsEmptyRecordset(partner.parent_id, 'test_orm.partner')
 
         self.assertFalse(partner.parent_id.country_id)
         self.assertFalse(partner.parent_id.country_id.name)
-        self.assertRecordsetIsNull(partner.parent_id.country_id, 'test_orm.country')
+        self.assertIsEmptyRecordset(partner.parent_id.country_id, 'test_orm.country')
 
         self.assertFalse(partner.parent_id.category_id)
         self.assertFalse(partner.parent_id.category_id.name)
@@ -589,7 +588,7 @@ class TestRecordset(TransactionCase):
             partner_null.ensure_one()
 
     @mute_logger('odoo.models')
-    def test_recordset_containment_check(self):
+    def test_recordset_contains(self):
         partners = self.partners
         self.assertTrue(partners)
 
@@ -608,7 +607,7 @@ class TestRecordset(TransactionCase):
             _ = 42 in partners
 
     @mute_logger('odoo.models')
-    def test_recordset_containment_check_on_lazy(self):
+    def test_recordset_contains_on_lazy(self):
         partners = lazy(lambda: self.partners)
         self.assertTrue(partners)
 

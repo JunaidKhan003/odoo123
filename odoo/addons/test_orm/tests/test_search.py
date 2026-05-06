@@ -2,17 +2,16 @@ from odoo.fields import Command, Domain
 from odoo.tests import TransactionCase, tagged, warmup
 from odoo.tools import mute_logger
 
-from .common import _load_partners_set
+from .common import TestOrmPartnerCommon
 from odoo.addons.test_orm.tests.test_domain_expression import TransactionExpressionCase
 
 
 @tagged('at_install', '-post_install')
-class TestSearch(TransactionCase):
+class TestSearch(TestOrmPartnerCommon, TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-
-        _load_partners_set(cls)
+        cls._load_partners_set()
 
     @mute_logger('odoo.models')
     def test_search(self):

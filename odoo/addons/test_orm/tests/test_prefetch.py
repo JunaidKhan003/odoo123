@@ -3,17 +3,16 @@ from odoo.tests import tagged
 from odoo.tools import mute_logger
 from odoo.tools.constants import PREFETCH_MAX
 
-from .common import _load_partners_set
+from .common import TestOrmPartnerCommon
 from odoo.addons.base.tests.common import SavepointCaseWithUserDemo
 
 
 @tagged('at_install', '-post_install')
-class TestPrefecth(SavepointCaseWithUserDemo):
+class TestPrefecth(TestOrmPartnerCommon, SavepointCaseWithUserDemo):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-
-        _load_partners_set(cls)
+        cls._load_partners_set()
 
     @mute_logger('odoo.models')
     def test_prefetch_model(self):
@@ -91,7 +90,7 @@ class TestPrefecth(SavepointCaseWithUserDemo):
 
         prefetch_ids = partners.child_ids._prefetch_ids
         children = [partner.child_ids[:1] for partner in partners]
-        
+
         for child in children:
             self.assertEqual(set(prefetch_ids), set(child._prefetch_ids))
 
