@@ -46,6 +46,9 @@ export function getBestGranularity(dateFilterValue, fieldMatching) {
         return "year";
     }
     const { from, to } = getDateRange(dateFilterValue);
+    if (!from || !to) {
+        return undefined;
+    }
     const numberOfDays = Math.round(to.diff(from, "days").days);
     if (numberOfDays <= 1) {
         return fieldMatching?.type === "datetime" ? "hour" : "day";
@@ -67,6 +70,9 @@ export function getValidGranularities(dateFilterValue) {
         return ["day", "week", "month", "quarter", "year"];
     }
     const { from, to } = getDateRange(dateFilterValue);
+    if (!from || !to) {
+        return ["day", "week", "month", "quarter", "year"];
+    }
     const numberOfDays = Math.round(to.diff(from, "days").days);
     if (numberOfDays <= 1) {
         return ["hour", "day"];
